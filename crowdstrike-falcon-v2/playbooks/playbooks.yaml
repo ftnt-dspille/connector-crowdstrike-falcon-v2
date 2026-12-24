@@ -1,0 +1,964 @@
+# Source of the sample playbook collection. Build playbooks.json with scripts/build_playbooks.sh.
+collection: Sample - CrowdStrike Falcon v2 - 1.0.3
+description: 'Use-case playbooks for the CrowdStrike Falcon v2 connector. Each does one job end to end, asks a person before it cuts off, blocks, releases or deletes something, reads back what it changed, and writes a plain-language summary.'
+visible: true
+playbooks:
+
+- name: 'Investigate: Look into an Alert'
+  description: 'Problem: an alert says what fired, not how far it went. Reads the alert, its host, who signed in, where else the file was seen, its processes there, the events around it and the open critical vulnerabilities of the host. Changes nothing. An unknown alert ends with a summary that says so.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Investigate: Look into an Alert'
+    requires_record: false
+    inputVariables:
+    - {name: alert_id, label: 'Composite ID of the alert', formType: text}
+    next: Get Alert
+  - name: Get Alert
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_alerts
+    params:
+      alert_ids: '{{ vars.input.params.alert_id | default("", true) | trim }}'
+    ignore_errors: true
+    next: Alert Found
+  - name: Alert Found
+    type: decision
+    conditions:
+    - display: alert found
+      when: '{{ vars.steps.Get_Alert.data.alerts is defined }}'
+      next: Get Host
+    default: No Such Alert
+  - name: Get Host
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_host
+    params:
+      host: '{{ vars.steps.Get_Alert.data.alerts[0].device.device_id }}'
+    next: Get Logins
+  - name: Get Logins
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_host_history
+    params:
+      hosts: '{{ vars.steps.Get_Host.data.host.device_id }}'
+      kind: 'Logins'
+      limit: 10
+    next: Has File Hash
+  - name: Has File Hash
+    type: decision
+    conditions:
+    - display: alert names a file
+      when: '{{ vars.steps.Get_Alert.data.alerts[0].sha256 | default("", true) | length == 64 }}'
+      next: Seen Elsewhere
+    default: Get Events
+  - name: Seen Elsewhere
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: find_hosts_by_indicator
+    params:
+      value: '{{ vars.steps.Get_Alert.data.alerts[0].sha256 }}'
+    next: Get Processes
+  - name: Get Processes
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_processes
+    params:
+      value: '{{ vars.steps.Get_Alert.data.alerts[0].sha256 }}'
+      host: '{{ vars.steps.Get_Host.data.host.device_id }}'
+    ignore_errors: true
+    next: Get Events
+  - name: Get Events
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_events
+    params:
+      query: '#event_simpleName=ProcessRollup2 aid={{ vars.steps.Get_Host.data.host.device_id }} | head(50)'
+      view: 'All'
+      start: '7d'
+      limit: 50
+    ignore_errors: true
+    next: Get Vulnerabilities
+  - name: Get Vulnerabilities
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_vulnerabilities
+    params:
+      host: '{{ vars.steps.Get_Host.data.host.device_id }}'
+      filter: 'status:''open''+cve.severity:[''HIGH'',''CRITICAL'']'
+      limit: 100
+    ignore_errors: true
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: '{% set a = vars.steps.Get_Alert.data.alerts[0] %}{% set h = vars.steps.Get_Host.data.host %}{{ a.severity_name }} alert "{{ a.display_name }}" ({{ a.tactic }}, {{ a.technique }}) on {{ h.hostname }}, which is {{ vars.steps.Get_Host.data.online_state }} and has containment status {{ h.status }}. User: {{ a.user_name | default("unknown", true) }}. Sign-ins found: {{ (vars.steps.Get_Logins.data.hosts[0].recent_logins | default([], true)) | length }}. {% if vars.steps.Seen_Elsewhere is defined %}The file {{ a.filename }} was seen on {{ vars.steps.Seen_Elsewhere.data.host_count }} hosts: {{ vars.steps.Seen_Elsewhere.data.hosts | map(attribute="hostname") | join(", ") }}. {% endif %}{% if vars.steps.Get_Processes is defined and vars.steps.Get_Processes.data.total is defined %}Processes with it on this host: {{ vars.steps.Get_Processes.data.total }}. {% endif %}{% if vars.steps.Get_Events.data.returned is defined %}Process starts in 7 days: {{ vars.steps.Get_Events.data.returned }}{% if vars.steps.Get_Events.data.more %} or more{% endif %}. {% else %}The event search was refused; it needs Next-Gen SIEM. {% endif %}{% if vars.steps.Get_Vulnerabilities.data.total is defined %}Open high and critical vulnerabilities: {{ vars.steps.Get_Vulnerabilities.data.total }}.{% else %}Vulnerabilities could not be read.{% endif %}'
+  - name: No Such Alert
+    type: set_variable
+    vars:
+      summary: 'CrowdStrike has no alert with the ID "{{ vars.input.params.alert_id }}". Nothing was looked up.'
+
+- name: 'Contain: Isolate a Host'
+  description: 'Problem: a compromised host must leave the network now, but not by accident. Shows a person which host it is, contains it after a yes, waits, and reads the status back. A host that is unknown or contained already, and a no, end without a change.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Contain: Isolate a Host'
+    requires_record: false
+    inputVariables:
+    - {name: host, label: 'Hostname, IP address or host ID', formType: text}
+    next: Get Host
+  - name: Get Host
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_host
+    params:
+      host: '{{ vars.input.params.host | default("", true) | trim }}'
+    ignore_errors: true
+    next: Can Contain
+  - name: Can Contain
+    type: decision
+    conditions:
+    - display: host unknown
+      when: '{{ vars.steps.Get_Host.data.host is not defined }}'
+      next: No Such Host
+    - display: contained already
+      when: '{{ (vars.steps.Get_Host.data.host | default({})).status | default("") in ["contained", "containment_pending"] }}'
+      next: Already Contained
+    default: Ask
+  - name: Ask
+    type: manual_input
+    title: 'Isolate {{ vars.steps.Get_Host.data.host.hostname }}?'
+    description: '<p>{{ vars.steps.Get_Host.data.host.hostname }} ({{ vars.steps.Get_Host.data.host.local_ip }}, {{ vars.steps.Get_Host.data.host.os_version }}, last user {{ vars.steps.Get_Host.data.host.last_login_user | default("unknown", true) }}) is {{ vars.steps.Get_Host.data.online_state }}.</p><p>It keeps only its connection to CrowdStrike until somebody lifts the containment.</p>'
+    options:
+    - {display: Isolate, primary: true, next: Contain}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Contain
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: contain_hosts
+    params:
+      hosts: '{{ vars.steps.Get_Host.data.host.device_id }}'
+      wait_seconds: 120
+    next: Read Back
+  - name: Read Back
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_host
+    params:
+      host: '{{ vars.steps.Get_Host.data.host.device_id }}'
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Read_Back.data.host.hostname }} now has the status {{ vars.steps.Read_Back.data.host.status }}{% if not vars.steps.Contain.data.finished %}. It is {{ vars.steps.Read_Back.data.online_state }}; CrowdStrike contains it as soon as it is reachable{% endif %}. Reason: {{ vars.steps.Ask.input.reason }}'
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Get_Host.data.host.hostname }} was not isolated. Reason: {{ vars.steps.Ask.input.reason }}'
+  - name: Already Contained
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Get_Host.data.host.hostname }} has the status {{ vars.steps.Get_Host.data.host.status }} already. Nothing was changed.'
+  - name: No Such Host
+    type: set_variable
+    vars:
+      summary: 'CrowdStrike has no host, or more than one, for "{{ vars.input.params.host }}". Nothing was changed.'
+
+- name: 'Recover: Scan a Host and Give Its Network Back'
+  description: 'Problem: a contained host should come back only when it is clean. Scans the paths you name, and lifts the containment only when the scan finished, looked at files, found none malicious, and a person agrees. Otherwise the host stays contained and the summary says why.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Recover: Scan a Host and Give Its Network Back'
+    requires_record: false
+    inputVariables:
+    - {name: host, label: 'Hostname, IP address or host ID', formType: text}
+    - {name: paths, label: 'What to scan, for example C:\Users\*', formType: text}
+    next: Get Host
+  - name: Get Host
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_host
+    params:
+      host: '{{ vars.input.params.host | default("", true) | trim }}'
+    ignore_errors: true
+    next: Is Contained
+  - name: Is Contained
+    type: decision
+    conditions:
+    - display: host is contained
+      when: '{{ (vars.steps.Get_Host.data.host | default({})).status | default("") == "contained" }}'
+      next: Start Scan
+    default: Not Contained
+  - name: Start Scan
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: start_scan
+    params:
+      hosts: '{{ vars.steps.Get_Host.data.host.device_id }}'
+      file_paths: '{{ vars.input.params.paths | default("", true) | trim }}'
+      description: 'Before lifting the containment'
+    next: Wait for Scan
+  - name: Wait for Scan
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_scan
+    params:
+      scan_id: '{{ vars.steps.Start_Scan.data.scan_id }}'
+      wait_seconds: 1800
+    next: Is Clean
+  - name: Is Clean
+    type: decision
+    conditions:
+    - display: finished and clean
+      when: '{{ vars.steps.Wait_for_Scan.data.status == "completed" and (vars.steps.Wait_for_Scan.data.scan.filecount.malicious | default(1)) | int == 0 and (vars.steps.Wait_for_Scan.data.scan.filecount.scanned | default(0)) | int > 0 }}'
+      next: Ask
+    default: Stays Contained
+  - name: Ask
+    type: manual_input
+    title: 'Give {{ vars.steps.Get_Host.data.host.hostname }} its network back?'
+    description: '<p>The scan looked at {{ vars.steps.Wait_for_Scan.data.scan.filecount.scanned }} files and found nothing malicious.</p>'
+    options:
+    - {display: Lift Containment, primary: true, next: Lift}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Lift
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: lift_containment
+    params:
+      hosts: '{{ vars.steps.Get_Host.data.host.device_id }}'
+      wait_seconds: 120
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Get_Host.data.host.hostname }} is clean and has the status {{ vars.steps.Lift.data.hosts[0].status }}. Files scanned: {{ vars.steps.Wait_for_Scan.data.scan.filecount.scanned }}. Reason: {{ vars.steps.Ask.input.reason }}'
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Get_Host.data.host.hostname }} is clean but stays contained. Reason: {{ vars.steps.Ask.input.reason }}'
+  - name: Stays Contained
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Get_Host.data.host.hostname }} stays contained. The scan has the status {{ vars.steps.Wait_for_Scan.data.status }}, {{ vars.steps.Wait_for_Scan.data.scan.filecount.scanned | default(0, true) }} files scanned and {{ vars.steps.Wait_for_Scan.data.scan.filecount.malicious | default(0, true) }} malicious.'
+  - name: Not Contained
+    type: set_variable
+    vars:
+      summary: '"{{ vars.input.params.host }}" is not a contained host. Nothing was scanned or changed.'
+
+- name: 'Block: Stop a File on All Hosts'
+  description: 'Problem: a malicious file should not run anywhere. Shows a person where the file was seen, then blocks its hash everywhere: it changes the indicator if there is one, and creates it if not. Then it reads the indicator back.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Block: Stop a File on All Hosts'
+    requires_record: false
+    inputVariables:
+    - {name: sha256, label: 'SHA256 of the file', formType: text}
+    - {name: why, label: 'Why it is blocked', formType: text}
+    next: Where Seen
+  - name: Where Seen
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: find_hosts_by_indicator
+    params:
+      value: '{{ vars.input.params.sha256 | default("", true) | trim }}'
+    ignore_errors: true
+    next: Is a Hash
+  - name: Is a Hash
+    type: decision
+    conditions:
+    - display: a SHA256
+      when: '{{ vars.steps.Where_Seen.data.type | default("") == "sha256" }}'
+      next: Existing Indicator
+    default: Not a Hash
+  - name: Existing Indicator
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_indicators
+    params:
+      values: '{{ vars.steps.Where_Seen.data.value }}'
+    next: Ask
+  - name: Ask
+    type: manual_input
+    title: 'Block this file on all hosts?'
+    description: '<p>{{ vars.steps.Where_Seen.data.value }}</p><p>Seen on {{ vars.steps.Where_Seen.data.host_count }} hosts: {{ vars.steps.Where_Seen.data.hosts | map(attribute="hostname") | join(", ") }}. {% if vars.steps.Existing_Indicator.data.total %}There is an indicator for it with the action {{ vars.steps.Existing_Indicator.data.indicators[0].action }}.{% else %}There is no indicator for it yet.{% endif %}</p>'
+    options:
+    - {display: Block, primary: true, next: Indicator Exists}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Indicator Exists
+    type: decision
+    conditions:
+    - display: there is one
+      when: '{{ vars.steps.Existing_Indicator.data.total | int > 0 }}'
+      next: Change Indicator
+    default: Create Indicator
+  - name: Change Indicator
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_indicators
+    params:
+      values: '{{ vars.steps.Where_Seen.data.value }}'
+      action: 'Block'
+      severity: 'High'
+      applies_to: 'All Hosts'
+      comment: '{{ vars.input.params.why | default("", true) | trim }}'
+    next: Read Back
+  - name: Create Indicator
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: create_indicators
+    params:
+      values: '{{ vars.steps.Where_Seen.data.value }}'
+      action: 'Block'
+      severity: 'High'
+      source: 'FortiSOAR'
+      description: '{{ vars.input.params.why | default("", true) | trim }}'
+    next: Read Back
+  - name: Read Back
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_indicators
+    params:
+      values: '{{ vars.steps.Where_Seen.data.value }}'
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: 'The file {{ vars.steps.Where_Seen.data.value }} has the action {{ vars.steps.Read_Back.data.indicators[0].action }} on {{ "all hosts" if vars.steps.Read_Back.data.indicators[0].applied_globally else "some host groups" }} ({{ "changed" if vars.steps.Existing_Indicator.data.total else "new" }} indicator). It was seen on {{ vars.steps.Where_Seen.data.host_count }} hosts. Reason: {{ vars.steps.Ask.input.reason }}'
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: 'The file was not blocked. Reason: {{ vars.steps.Ask.input.reason }}'
+  - name: Not a Hash
+    type: set_variable
+    vars:
+      summary: '"{{ vars.input.params.sha256 }}" is not a SHA256. Nothing was changed.'
+
+- name: 'Unblock: Remove an Indicator'
+  description: 'Problem: an indicator hits something harmless. Shows a person the indicator, deletes it after a yes and checks that it is gone.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Unblock: Remove an Indicator'
+    requires_record: false
+    inputVariables:
+    - {name: value, label: 'Hash, domain or IP address', formType: text}
+    next: Find Indicator
+  - name: Find Indicator
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_indicators
+    params:
+      values: '{{ vars.input.params.value | default("", true) | trim }}'
+    next: Exists
+  - name: Exists
+    type: decision
+    conditions:
+    - display: there is one
+      when: '{{ vars.steps.Find_Indicator.data.total | int > 0 }}'
+      next: Ask
+    default: No Indicator
+  - name: Ask
+    type: manual_input
+    title: 'Delete this indicator?'
+    description: '<p>{{ vars.steps.Find_Indicator.data.indicators[0].value }}: {{ vars.steps.Find_Indicator.data.indicators[0].action }}, {{ vars.steps.Find_Indicator.data.indicators[0].description | default("no description", true) }}. Created by {{ vars.steps.Find_Indicator.data.indicators[0].created_by }}.</p>'
+    options:
+    - {display: Delete, primary: true, next: Delete Indicator}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Delete Indicator
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: delete_indicators
+    params:
+      indicator_ids: '{{ vars.steps.Find_Indicator.data.indicators[0].id }}'
+      comment: '{{ vars.steps.Ask.input.reason }}'
+    next: Read Back
+  - name: Read Back
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_indicators
+    params:
+      values: '{{ vars.steps.Find_Indicator.data.indicators[0].value }}'
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: 'The indicator for {{ vars.steps.Find_Indicator.data.indicators[0].value }} is deleted. Indicators left for it: {{ vars.steps.Read_Back.data.total }}. Reason: {{ vars.steps.Ask.input.reason }}'
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: 'The indicator for {{ vars.steps.Find_Indicator.data.indicators[0].value }} was kept. Reason: {{ vars.steps.Ask.input.reason }}'
+  - name: No Indicator
+    type: set_variable
+    vars:
+      summary: 'CrowdStrike has no indicator for "{{ vars.input.params.value }}". Nothing was changed.'
+
+- name: 'Collect: Evidence from a Host'
+  description: 'Problem: evidence disappears when a host is switched off or rebuilt. Lists the running processes and network connections, copies one file into FortiSOAR as an attachment, and closes the session. The processes are saved even if the file is not there.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Collect: Evidence from a Host'
+    requires_record: false
+    inputVariables:
+    - {name: host, label: 'Hostname, IP address or host ID', formType: text}
+    - {name: path, label: 'Full path of the file', formType: text}
+    next: List Processes
+  - name: List Processes
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: run_command
+    params:
+      host: '{{ vars.input.params.host | default("", true) | trim }}'
+      command: 'ps'
+      keep_session: true
+    ignore_errors: true
+    next: Reached
+  - name: Reached
+    type: decision
+    conditions:
+    - display: command finished
+      when: '{{ vars.steps.List_Processes.data.succeeded | default(false) == true }}'
+      next: List Connections
+    default: Not Reached
+  - name: List Connections
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: run_command
+    params:
+      host: '{{ vars.steps.List_Processes.data.host_id }}'
+      command: 'netstat'
+      keep_session: true
+    next: Close Session
+  - name: Close Session
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: close_session
+    params:
+      session_id: '{{ vars.steps.List_Processes.data.session_id }}'
+    ignore_errors: true
+    next: Get File
+  - name: Get File
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_file
+    params:
+      host: '{{ vars.steps.List_Processes.data.host_id }}'
+      path: '{{ vars.input.params.path | default("", true) | trim }}'
+    ignore_errors: true
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: 'Evidence from {{ vars.input.params.host }}: {{ vars.steps.List_Processes.data.stdout.strip().splitlines() | length - 1 }} processes, {{ vars.steps.List_Connections.data.stdout.strip().splitlines() | length - 1 }} connections. {% if vars.steps.Get_File.data.sha256 is defined %}The file is attached as {{ vars.steps.Get_File.data.archive_name }} (password {{ vars.steps.Get_File.data.archive_password }}), SHA256 {{ vars.steps.Get_File.data.sha256 }}.{% else %}The file {{ vars.input.params.path }} could not be copied.{% endif %}'
+  - name: Not Reached
+    type: set_variable
+    vars:
+      summary: 'No command could run on "{{ vars.input.params.host }}": the host is unknown or offline, or real time response is not allowed there. Nothing was collected.'
+
+- name: 'Collect: Run a Saved Script, Even if the Host Is Offline'
+  description: 'Problem: the host with the evidence is not always online. Checks that the script exists in Falcon, asks a person, and runs it. For an offline host the command waits in Falcon until the host is back; the summary has what Get Command Result needs.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Collect: Run a Saved Script, Even if the Host Is Offline'
+    requires_record: false
+    inputVariables:
+    - {name: host, label: 'Hostname, IP address or host ID', formType: text}
+    - {name: script_name, label: 'Name of the script in Falcon', formType: text}
+    next: Find Script
+  - name: Find Script
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: list_response_files
+    params:
+      kind: 'Custom Scripts'
+      name: '{{ vars.input.params.script_name | default("", true) | trim }}'
+    next: Script Exists
+  - name: Script Exists
+    type: decision
+    conditions:
+    - display: there is one
+      when: '{{ vars.steps.Find_Script.data.total | int > 0 }}'
+      next: Ask
+    default: No Such Script
+  - name: Ask
+    type: manual_input
+    title: 'Run {{ vars.steps.Find_Script.data.files[0].name }} on {{ vars.input.params.host }}?'
+    description: '<p>{{ vars.steps.Find_Script.data.files[0].description | default("The script has no description.", true) }}</p>'
+    options:
+    - {display: Run, primary: true, next: Run Script}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Run Script
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: run_command
+    params:
+      host: '{{ vars.input.params.host | default("", true) | trim }}'
+      command: 'runscript -CloudFile="{{ vars.steps.Find_Script.data.files[0].name }}"'
+      queue_offline: true
+      wait_seconds: 60
+    ignore_errors: true
+    next: Started
+  - name: Started
+    type: decision
+    conditions:
+    - display: finished
+      when: '{{ vars.steps.Run_Script.data.complete | default(false) == true }}'
+      next: Summary
+    - display: waiting or running
+      when: '{{ vars.steps.Run_Script.data.cloud_request_id is defined }}'
+      next: Look Again
+    default: Not Started
+  - name: Look Again
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_command_result
+    params:
+      cloud_request_id: '{{ vars.steps.Run_Script.data.cloud_request_id }}'
+      level: '{{ vars.steps.Run_Script.data.level }}'
+      session_id: '{{ vars.steps.Run_Script.data.session_id }}'
+      wait_seconds: 60
+    next: Waiting
+  - name: Waiting
+    type: set_variable
+    vars:
+      summary: '{% if vars.steps.Look_Again.data.complete %}The script finished: {{ (vars.steps.Look_Again.data.stdout or vars.steps.Look_Again.data.stderr) | truncate(1000) }}{% else %}The script waits for {{ vars.input.params.host }} to come online. Read its output with Get Command Result: Request ID {{ vars.steps.Run_Script.data.cloud_request_id }}, Level {{ vars.steps.Run_Script.data.level }}, Session ID {{ vars.steps.Run_Script.data.session_id }}.{% endif %}'
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Find_Script.data.files[0].name }} on {{ vars.input.params.host }} {{ "succeeded" if vars.steps.Run_Script.data.succeeded else "failed" }}: {{ (vars.steps.Run_Script.data.stdout or vars.steps.Run_Script.data.stderr) | truncate(1000) }}'
+  - name: Not Started
+    type: set_variable
+    vars:
+      summary: 'The script could not be started on "{{ vars.input.params.host }}": the host is unknown, or real time response is not allowed there.'
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: 'The script was not run. Reason: {{ vars.steps.Ask.input.reason }}'
+  - name: No Such Script
+    type: set_variable
+    vars:
+      summary: 'Falcon has no script called "{{ vars.input.params.script_name }}". Nothing was run.'
+
+- name: 'Escalate: Open a Case for a Host'
+  description: 'Problem: several alerts of a host belong together. Finds the open alerts of the host, opens a case with them as evidence, gives it to an analyst, sets the alerts to In Progress and reads the case back. A host without open alerts, or an unknown analyst, ends without a case.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Escalate: Open a Case for a Host'
+    requires_record: false
+    inputVariables:
+    - {name: hostname, label: 'Hostname', formType: text}
+    - {name: owner, label: 'Email address of the analyst', formType: text}
+    next: Find Alerts
+  - name: Find Alerts
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_alerts
+    params:
+      hostname: '{{ vars.input.params.hostname | default("", true) | trim }}'
+      filter: 'status:[''new'',''in_progress'',''reopened'']'
+      limit: 100
+    next: Find Owner
+  - name: Find Owner
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: list_users
+    params:
+      email: '{{ vars.input.params.owner | default("", true) | trim }}'
+    next: Can Open
+  - name: Can Open
+    type: decision
+    conditions:
+    - display: no open alerts
+      when: '{{ vars.steps.Find_Alerts.data.total | int == 0 }}'
+      next: No Alerts
+    - display: unknown analyst
+      when: '{{ vars.steps.Find_Owner.data.total | int != 1 }}'
+      next: No Such Analyst
+    default: Open Case
+  - name: Open Case
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: create_case
+    params:
+      name: '{{ vars.input.params.hostname }}: {{ vars.steps.Find_Alerts.data.alerts | length }} alerts'
+      description: '{{ vars.steps.Find_Alerts.data.alerts | map(attribute="display_name") | unique | join(", ") }}'
+      severity: '{{ vars.steps.Find_Alerts.data.alerts | map(attribute="severity") | max }}'
+      alert_ids: '{{ vars.steps.Find_Alerts.data.alerts | map(attribute="composite_id") | join(",") }}'
+      assigned_to: '{{ vars.steps.Find_Owner.data.users[0].uuid }}'
+      tags: 'fortisoar'
+    next: Take Alerts
+  - name: Take Alerts
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_alerts
+    params:
+      alert_ids: '{{ vars.steps.Find_Alerts.data.alerts | map(attribute="composite_id") | join(",") }}'
+      status: 'In Progress'
+      assigned_to: '{{ vars.steps.Find_Owner.data.users[0].uuid }}'
+      comment: 'Case {{ vars.steps.Open_Case.data.case_id }}'
+    next: Read Back
+  - name: Read Back
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_case
+    params:
+      case_id: '{{ vars.steps.Open_Case.data.case_id }}'
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: 'Case "{{ vars.steps.Read_Back.data.case.name }}" ({{ vars.steps.Read_Back.data.case.id }}) is open with severity {{ vars.steps.Read_Back.data.case.severity }}, assigned to {{ vars.input.params.owner }}. Alerts set to In Progress: {{ vars.steps.Take_Alerts.data.updated }}.'
+  - name: No Alerts
+    type: set_variable
+    vars:
+      summary: '{{ vars.input.params.hostname }} has no open alerts. No case was opened.'
+  - name: No Such Analyst
+    type: set_variable
+    vars:
+      summary: 'Falcon has no user {{ vars.input.params.owner }}. No case was opened.'
+
+- name: 'Close: Finish a Case and Its Alerts'
+  description: 'Problem: a case is closed while its alerts stay open, or the other way round. Closes the alerts of the case and then the case, with the outcome as a comment on both, and checks that the case is among the closed ones.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Close: Finish a Case and Its Alerts'
+    requires_record: false
+    inputVariables:
+    - {name: case_id, label: 'ID of the case', formType: text}
+    - {name: outcome, label: 'Outcome', formType: text}
+    next: Get Case
+  - name: Get Case
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_case
+    params:
+      case_id: '{{ vars.input.params.case_id | default("", true) | trim }}'
+    ignore_errors: true
+    next: Is Open
+  - name: Is Open
+    type: decision
+    conditions:
+    - display: case unknown
+      when: '{{ vars.steps.Get_Case.data.case is not defined }}'
+      next: No Such Case
+    - display: closed already
+      when: '{{ (vars.steps.Get_Case.data.case | default({})).status | default("") == "closed" }}'
+      next: Already Closed
+    - display: no alerts
+      when: '{{ ((vars.steps.Get_Case.data.case | default({})).evidence | default({})).alerts | default([], true) | length == 0 }}'
+      next: Close Case
+    default: Close Alerts
+  - name: Close Alerts
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_alerts
+    params:
+      alert_ids: '{{ vars.steps.Get_Case.data.case.evidence.alerts | map(attribute="id") | join(",") }}'
+      status: 'Closed'
+      comment: '{{ vars.input.params.outcome | default("", true) | trim }}'
+    next: Close Case
+  - name: Close Case
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_case
+    params:
+      case_id: '{{ vars.steps.Get_Case.data.case.id }}'
+      status: 'Closed'
+      comment: '{{ vars.input.params.outcome | default("", true) | trim }}'
+    next: Read Back
+  - name: Read Back
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_cases
+    params:
+      filter: 'id:''{{ vars.steps.Get_Case.data.case.id }}''+status:''closed'''
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: '{% if vars.steps.Read_Back.data.total == 1 %}Case "{{ vars.steps.Get_Case.data.case.name }}" is closed, with {{ vars.steps.Close_Alerts.data.updated if vars.steps.Close_Alerts is defined else 0 }} alerts.{% else %}Case "{{ vars.steps.Get_Case.data.case.name }}" was closed, but Falcon does not list it as closed yet.{% endif %} Outcome: {{ vars.input.params.outcome }}'
+  - name: Already Closed
+    type: set_variable
+    vars:
+      summary: 'Case "{{ vars.steps.Get_Case.data.case.name }}" is closed already. Nothing was changed.'
+  - name: No Such Case
+    type: set_variable
+    vars:
+      summary: 'CrowdStrike has no case with the ID "{{ vars.input.params.case_id }}". Nothing was changed.'
+
+- name: 'Release: Give Back a Quarantined File'
+  description: 'Problem: Falcon quarantined a file that people need. Shows a person the file, allows its hash, so that it is not taken again, releases it everywhere and reads the state back.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Release: Give Back a Quarantined File'
+    requires_record: false
+    inputVariables:
+    - {name: sha256, label: 'SHA256 of the file', formType: text}
+    next: Find File
+  - name: Find File
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_quarantined_files
+    params:
+      sha256: '{{ vars.input.params.sha256 | default("", true) | trim }}'
+      state: 'Quarantined'
+    next: Exists
+  - name: Exists
+    type: decision
+    conditions:
+    - display: quarantined
+      when: '{{ vars.steps.Find_File.data.total | int > 0 }}'
+      next: Known Indicator
+    default: Not Quarantined
+  - name: Known Indicator
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_indicators
+    params:
+      values: '{{ vars.steps.Find_File.data.files[0].sha256 }}'
+    next: Ask
+  - name: Ask
+    type: manual_input
+    title: 'Release this file?'
+    description: '<p>{{ vars.steps.Find_File.data.files[0].paths[0].filename }} ({{ vars.steps.Find_File.data.files[0].sha256 }}), quarantined on {{ vars.steps.Find_File.data.files | map(attribute="hostname") | join(", ") }}.</p><p>Its hash is allowed on all hosts from then on.{% if vars.steps.Known_Indicator.data.total %} There is an indicator for it with the action {{ vars.steps.Known_Indicator.data.indicators[0].action }}, which is changed to allow: {{ vars.steps.Known_Indicator.data.indicators[0].description | default("no description", true) }}{% endif %}</p>'
+    options:
+    - {display: Release, primary: true, next: Indicator Exists}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Indicator Exists
+    type: decision
+    conditions:
+    - display: there is one
+      when: '{{ vars.steps.Known_Indicator.data.total | int > 0 }}'
+      next: Change Indicator
+    default: Allow File
+  - name: Change Indicator
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_indicators
+    params:
+      values: '{{ vars.steps.Find_File.data.files[0].sha256 }}'
+      action: 'Allow'
+      comment: '{{ vars.steps.Ask.input.reason }}'
+    next: Release File
+  - name: Allow File
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: create_indicators
+    params:
+      values: '{{ vars.steps.Find_File.data.files[0].sha256 }}'
+      action: 'Allow'
+      source: 'FortiSOAR'
+      description: '{{ vars.steps.Ask.input.reason }}'
+    next: Release File
+  - name: Release File
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_quarantined_files
+    params:
+      file_ids: '{{ vars.steps.Find_File.data.files | map(attribute="id") | join(",") }}'
+      action: 'Release'
+      comment: '{{ vars.steps.Ask.input.reason }}'
+    next: Read Back
+  - name: Read Back
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_quarantined_files
+    params:
+      sha256: '{{ vars.steps.Find_File.data.files[0].sha256 }}'
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Find_File.data.files[0].paths[0].filename }}: {{ vars.steps.Read_Back.data.files | map(attribute="state") | unique | join(", ") }} on {{ vars.steps.Read_Back.data.files | map(attribute="hostname") | join(", ") }}. Its hash is allowed. Reason: {{ vars.steps.Ask.input.reason }}'
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: 'The file stays in quarantine. Reason: {{ vars.steps.Ask.input.reason }}'
+  - name: Not Quarantined
+    type: set_variable
+    vars:
+      summary: 'No file with the SHA256 "{{ vars.input.params.sha256 }}" is in quarantine. Nothing was changed.'
+
+- name: 'Watch: Put a Host under Closer Watch'
+  description: 'Problem: a host that was attacked once should get stricter policies for a while. Puts it into the static host group that has those policies, tags it, and reads both back.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Watch: Put a Host under Closer Watch'
+    requires_record: false
+    inputVariables:
+    - {name: host, label: 'Hostname, IP address or host ID', formType: text}
+    - {name: group, label: 'Name of the static host group', formType: text}
+    - {name: tag, label: 'Tag, for example under-watch', formType: text}
+    next: Get Host
+  - name: Get Host
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_host
+    params:
+      host: '{{ vars.input.params.host | default("", true) | trim }}'
+    ignore_errors: true
+    next: Find Group
+  - name: Find Group
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: list_host_groups
+    params:
+      name: '{{ vars.input.params.group | default("", true) | trim }}'
+    next: Can Move
+  - name: Can Move
+    type: decision
+    conditions:
+    - display: host unknown
+      when: '{{ vars.steps.Get_Host.data.host is not defined }}'
+      next: No Such Host
+    - display: no static group
+      when: '{{ vars.steps.Find_Group.data.host_groups | selectattr("group_type", "equalto", "static") | list | length != 1 }}'
+      next: No Such Group
+    default: Add to Group
+  - name: Add to Group
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_host_group
+    params:
+      host_group: '{{ vars.steps.Find_Group.data.host_groups[0].id }}'
+      action: 'Add'
+      hosts: '{{ vars.steps.Get_Host.data.host.device_id }}'
+    next: Add Tag
+  - name: Add Tag
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_host_tags
+    params:
+      hosts: '{{ vars.steps.Get_Host.data.host.device_id }}'
+      action: 'Add'
+      tags: '{{ vars.input.params.tag | default("", true) | trim }}'
+    next: Read Back
+  - name: Read Back
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_host
+    params:
+      host: '{{ vars.steps.Get_Host.data.host.device_id }}'
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Read_Back.data.host.hostname }} is {{ "" if vars.steps.Find_Group.data.host_groups[0].id in vars.steps.Read_Back.data.host.groups else "not yet " }}in the host group {{ vars.steps.Find_Group.data.host_groups[0].name }}. Tags: {{ vars.steps.Read_Back.data.host.tags | join(", ") }}.'
+  - name: No Such Host
+    type: set_variable
+    vars:
+      summary: 'CrowdStrike has no host, or more than one, for "{{ vars.input.params.host }}". Nothing was changed.'
+  - name: No Such Group
+    type: set_variable
+    vars:
+      summary: 'There is no static host group called "{{ vars.input.params.group }}". Dynamic groups follow their own rule. Nothing was changed.'
+
+- name: 'Report: State of Falcon'
+  description: 'Problem: the morning round through the Falcon console takes time. Counts new high alerts, open cases, contained hosts, hosts silent for a week and vulnerabilities that are being exploited. Changes nothing.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Report: State of Falcon'
+    requires_record: false
+    next: New Alerts
+  - name: New Alerts
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_alerts
+    params:
+      filter: 'status:''new'''
+      minimum_severity: 'High'
+      limit: 100
+    next: Open Cases
+  - name: Open Cases
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_cases
+    params:
+      filter: 'status:!''closed'''
+      limit: 100
+    ignore_errors: true
+    next: Contained Hosts
+  - name: Contained Hosts
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_hosts
+    params:
+      containment: 'Contained'
+      limit: 100
+    next: Silent Hosts
+  - name: Silent Hosts
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_hosts
+    params:
+      last_seen_before: '7d'
+      limit: 100
+    next: Exploited
+  - name: Exploited
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_vulnerabilities
+    params:
+      filter: 'status:''open'''
+      known_exploited: true
+      limit: 100
+    ignore_errors: true
+    next: Count Sensors
+  - name: Count Sensors
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: call_api
+    params:
+      method: 'GET'
+      path: '/devices/queries/devices/v1'
+      query: '{{ {"limit": 1} }}'
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: 'Hosts: {{ vars.steps.Count_Sensors.data.meta.pagination.total }}. New alerts of high severity or above: {{ vars.steps.New_Alerts.data.total }}{% if vars.steps.New_Alerts.data.total %} ({{ vars.steps.New_Alerts.data.alerts | map(attribute="display_name") | unique | join(", ") }}){% endif %}. Open cases: {{ vars.steps.Open_Cases.data.total | default("not readable") }}. Contained: {{ vars.steps.Contained_Hosts.data.hosts | map(attribute="hostname") | join(", ") or "none" }}. Silent for 7 days: {{ vars.steps.Silent_Hosts.data.hosts | map(attribute="hostname") | join(", ") or "none" }}. Open vulnerabilities that are being exploited: {{ vars.steps.Exploited.data.total | default("not readable") }}.'

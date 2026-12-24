@@ -1,0 +1,4092 @@
+{
+  "name": "crowdstrike-falcon-v2",
+  "label": "CrowdStrike Falcon v2",
+  "version": "1.0.3",
+  "description": "Works with alerts, hosts, cases, custom indicators, real time response, quarantine, scans, vulnerabilities and event search of CrowdStrike Falcon. Status: every operation is tested against a mock of the Falcon API. Not live-tested: no operation has run against a real Falcon tenant yet.",
+  "publisher": "Community",
+  "cs_approved": false,
+  "cs_compatible": true,
+  "category": "Endpoint Security",
+  "icon_small_name": "crowdstrike-falcon-v2_small.png",
+  "icon_large_name": "crowdstrike-falcon-v2_large.png",
+  "help_online": "https://developer.crowdstrike.com/api-reference/overview/",
+  "configuration": {
+    "fields": [
+      {
+        "name": "cloud",
+        "title": "Cloud",
+        "type": "select",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "description": "The Base URL that the Falcon console shows next to a new API client: US-1, US-2, US-3, EU-1, US-GOV-1 or US-GOV-2. Custom URL is for a proxy or a mock server.",
+        "tooltip": "The Base URL that the Falcon console shows next to a new API client: US-1, US-2, US-3, EU-1, US-GOV-1 or US-GOV-2. Custom URL is for a proxy or a mock server.",
+        "value": "https://api.crowdstrike.com",
+        "options": [
+          "https://api.crowdstrike.com",
+          "https://api.us-2.crowdstrike.com",
+          "https://api.us-3.crowdstrike.com",
+          "https://api.eu-1.crowdstrike.com",
+          "https://api.laggar.gcw.crowdstrike.com",
+          "https://api.us-gov-2.crowdstrike.mil",
+          "Custom URL"
+        ],
+        "onchange": {
+          "Custom URL": [
+            {
+              "name": "base_url",
+              "title": "Base URL",
+              "type": "text",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "description": "Address in front of /oauth2/token.",
+              "tooltip": "Address in front of /oauth2/token.",
+              "placeholder": "https://falcon.example.com"
+            }
+          ]
+        }
+      },
+      {
+        "name": "client_id",
+        "title": "Client ID",
+        "type": "text",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "description": "Falcon console, Support and resources, API clients and keys, Create API client.",
+        "tooltip": "Falcon console, Support and resources, API clients and keys, Create API client."
+      },
+      {
+        "name": "client_secret",
+        "title": "Client Secret",
+        "type": "password",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "description": "Shown once, when the API client is created.",
+        "tooltip": "Shown once, when the API client is created."
+      },
+      {
+        "name": "member_cid",
+        "title": "Member CID",
+        "type": "text",
+        "required": false,
+        "editable": true,
+        "visible": true,
+        "description": "(Optional) Only for a parent account of Falcon Flight Control: the CID of the child to work on.",
+        "tooltip": "(Optional) Only for a parent account of Falcon Flight Control: the CID of the child to work on."
+      },
+      {
+        "name": "verify_ssl",
+        "title": "Verify SSL",
+        "type": "checkbox",
+        "required": false,
+        "editable": true,
+        "visible": true,
+        "description": "Check the server's certificate.",
+        "tooltip": "Check the server's certificate.",
+        "value": true
+      }
+    ]
+  },
+  "operations": [
+    {
+      "operation": "search_alerts",
+      "title": "Search Alerts",
+      "description": "Finds alerts by status, severity, host, tactic, technique, user or time, and returns them in full.",
+      "category": "investigation",
+      "annotation": "search_alerts",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "status",
+          "title": "Status",
+          "type": "multiselect",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: any.",
+          "tooltip": "(Optional) Empty: any.",
+          "options": [
+            "New",
+            "In Progress",
+            "Reopened",
+            "Closed"
+          ]
+        },
+        {
+          "name": "minimum_severity",
+          "title": "Minimum Severity",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) This severity and above.",
+          "tooltip": "(Optional) This severity and above.",
+          "options": [
+            "Informational",
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+          ]
+        },
+        {
+          "name": "hostname",
+          "title": "Hostname",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Name of the host. * stands for any text.",
+          "tooltip": "(Optional) Name of the host. * stands for any text."
+        },
+        {
+          "name": "tactic",
+          "title": "Tactic",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) MITRE ATT&CK tactic, for example Execution.",
+          "tooltip": "(Optional) MITRE ATT&CK tactic, for example Execution."
+        },
+        {
+          "name": "technique",
+          "title": "Technique",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) MITRE ATT&CK technique, for example PowerShell.",
+          "tooltip": "(Optional) MITRE ATT&CK technique, for example PowerShell."
+        },
+        {
+          "name": "product",
+          "title": "Product",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Which part of Falcon raised it: epp, idp, xdr, overwatch, ngsiem and others.",
+          "tooltip": "(Optional) Which part of Falcon raised it: epp, idp, xdr, overwatch, ngsiem and others."
+        },
+        {
+          "name": "assigned_to",
+          "title": "Assigned To",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Email address of the user it is assigned to.",
+          "tooltip": "(Optional) Email address of the user it is assigned to."
+        },
+        {
+          "name": "created_after",
+          "title": "Created After",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A date, or a period such as 24h or 7d.",
+          "tooltip": "(Optional) A date, or a period such as 24h or 7d.",
+          "placeholder": "24h"
+        },
+        {
+          "name": "created_before",
+          "title": "Created Before",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A date, or a period such as 24h or 7d.",
+          "tooltip": "(Optional) A date, or a period such as 24h or 7d."
+        },
+        {
+          "name": "query",
+          "title": "Contains",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A text anywhere in the alert.",
+          "tooltip": "(Optional) A text anywhere in the alert."
+        },
+        {
+          "name": "filter",
+          "title": "More Conditions (FQL)",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above.",
+          "tooltip": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above."
+        },
+        {
+          "name": "include_hidden",
+          "title": "Include Hidden",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "Also return alerts hidden from the console.",
+          "tooltip": "Also return alerts hidden from the console.",
+          "value": false
+        },
+        {
+          "name": "sort",
+          "title": "Sort",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Field and direction. Empty: newest first.",
+          "tooltip": "(Optional) Field and direction. Empty: newest first.",
+          "placeholder": "severity|desc"
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 1000 at most.",
+          "tooltip": "(Optional) How many to return, 1000 at most.",
+          "value": 100
+        },
+        {
+          "name": "offset",
+          "title": "Offset",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to skip, to read the next page.",
+          "tooltip": "(Optional) How many to skip, to read the next page.",
+          "value": 0
+        }
+      ],
+      "output_schema": {
+        "alerts": [
+          {
+            "agent_id": "",
+            "aggregate_id": "",
+            "assigned_to_name": "",
+            "assigned_to_uid": "",
+            "assigned_to_uuid": "",
+            "cid": "",
+            "cmdline": "",
+            "comments": [
+              {
+                "timestamp": "",
+                "value": ""
+              }
+            ],
+            "composite_id": "",
+            "confidence": "",
+            "crawled_timestamp": "",
+            "created_timestamp": "",
+            "data_domains": [],
+            "description": "",
+            "device": {
+              "agent_version": "",
+              "cid": "",
+              "device_id": "",
+              "external_ip": "",
+              "groups": [],
+              "hostname": "",
+              "local_ip": "",
+              "mac_address": "",
+              "machine_domain": "",
+              "os_version": "",
+              "platform_name": "",
+              "product_type_desc": "",
+              "status": "",
+              "tags": []
+            },
+            "display_name": "",
+            "email_sent": "",
+            "external": "",
+            "filename": "",
+            "filepath": "",
+            "id": "",
+            "ioc_description": "",
+            "ioc_source": "",
+            "ioc_type": "",
+            "ioc_value": "",
+            "local_process_id": "",
+            "name": "",
+            "objective": "",
+            "parent_details": {
+              "cmdline": "",
+              "filename": "",
+              "filepath": "",
+              "local_process_id": "",
+              "process_id": "",
+              "sha256": "",
+              "timestamp": "",
+              "user_name": ""
+            },
+            "pattern_disposition_description": "",
+            "pattern_disposition_details": {
+              "detect": "",
+              "process_blocked": "",
+              "quarantine_file": ""
+            },
+            "pattern_id": "",
+            "platform": "",
+            "process_id": "",
+            "process_start_time": "",
+            "product": "",
+            "scenario": "",
+            "seconds_to_resolved": "",
+            "seconds_to_triaged": "",
+            "severity": "",
+            "severity_name": "",
+            "sha256": "",
+            "show_in_ui": "",
+            "source_products": [],
+            "source_vendors": [],
+            "status": "",
+            "tactic": "",
+            "tactic_id": "",
+            "tags": [],
+            "technique": "",
+            "technique_id": "",
+            "timestamp": "",
+            "type": "",
+            "updated_timestamp": "",
+            "user_name": ""
+          }
+        ],
+        "errors": [],
+        "filter": "",
+        "total": ""
+      }
+    },
+    {
+      "operation": "get_alerts",
+      "title": "Get Alerts",
+      "description": "Returns alerts by ID. IDs that do not exist are listed under errors.",
+      "category": "investigation",
+      "annotation": "get_alerts",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "alert_ids",
+          "title": "Alert IDs",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Composite IDs of the alerts, separated by commas.",
+          "tooltip": "Composite IDs of the alerts, separated by commas."
+        }
+      ],
+      "output_schema": {
+        "alerts": [
+          {
+            "agent_id": "",
+            "aggregate_id": "",
+            "assigned_to_name": "",
+            "assigned_to_uid": "",
+            "assigned_to_uuid": "",
+            "cid": "",
+            "cmdline": "",
+            "comments": [],
+            "composite_id": "",
+            "confidence": "",
+            "crawled_timestamp": "",
+            "created_timestamp": "",
+            "data_domains": [],
+            "description": "",
+            "device": {
+              "agent_version": "",
+              "cid": "",
+              "device_id": "",
+              "external_ip": "",
+              "groups": [],
+              "hostname": "",
+              "local_ip": "",
+              "mac_address": "",
+              "machine_domain": "",
+              "os_version": "",
+              "platform_name": "",
+              "product_type_desc": "",
+              "status": "",
+              "tags": []
+            },
+            "display_name": "",
+            "email_sent": "",
+            "external": "",
+            "filename": "",
+            "filepath": "",
+            "id": "",
+            "ioc_description": "",
+            "ioc_source": "",
+            "ioc_type": "",
+            "ioc_value": "",
+            "local_process_id": "",
+            "name": "",
+            "objective": "",
+            "parent_details": {
+              "cmdline": "",
+              "filename": "",
+              "filepath": "",
+              "local_process_id": "",
+              "process_id": "",
+              "sha256": "",
+              "timestamp": "",
+              "user_name": ""
+            },
+            "pattern_disposition_description": "",
+            "pattern_disposition_details": {
+              "detect": "",
+              "process_blocked": "",
+              "quarantine_file": ""
+            },
+            "pattern_id": "",
+            "platform": "",
+            "process_id": "",
+            "process_start_time": "",
+            "product": "",
+            "scenario": "",
+            "seconds_to_resolved": "",
+            "seconds_to_triaged": "",
+            "severity": "",
+            "severity_name": "",
+            "sha256": "",
+            "show_in_ui": "",
+            "source_products": [],
+            "source_vendors": [],
+            "status": "",
+            "tactic": "",
+            "tactic_id": "",
+            "tags": [],
+            "technique": "",
+            "technique_id": "",
+            "timestamp": "",
+            "type": "",
+            "updated_timestamp": "",
+            "user_name": ""
+          }
+        ],
+        "errors": [
+          {
+            "code": "",
+            "id": "",
+            "message": ""
+          }
+        ],
+        "total": ""
+      }
+    },
+    {
+      "operation": "update_alerts",
+      "title": "Update Alerts",
+      "description": "Changes status, owner, tags or visibility of alerts, or adds a comment. All changes of a run apply together.",
+      "category": "remediation",
+      "annotation": "update_alerts",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "alert_ids",
+          "title": "Alert IDs",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Composite IDs of the alerts, separated by commas.",
+          "tooltip": "Composite IDs of the alerts, separated by commas."
+        },
+        {
+          "name": "status",
+          "title": "Status",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: leave it.",
+          "tooltip": "(Optional) Empty: leave it.",
+          "options": [
+            "New",
+            "In Progress",
+            "Reopened",
+            "Closed"
+          ]
+        },
+        {
+          "name": "assigned_to",
+          "title": "Assign To",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A Falcon user. Pick one, or enter an email address.",
+          "tooltip": "(Optional) A Falcon user. Pick one, or enter an email address.",
+          "apiOperation": "get_user_options",
+          "placeholder": "j.doe@example.com"
+        },
+        {
+          "name": "unassign",
+          "title": "Unassign",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "Take the owner away.",
+          "tooltip": "Take the owner away.",
+          "value": false
+        },
+        {
+          "name": "add_tags",
+          "title": "Add Tags",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Tags, separated by commas.",
+          "tooltip": "(Optional) Tags, separated by commas."
+        },
+        {
+          "name": "remove_tags",
+          "title": "Remove Tags",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Tags, separated by commas.",
+          "tooltip": "(Optional) Tags, separated by commas."
+        },
+        {
+          "name": "comment",
+          "title": "Comment",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Shown in the history of the alert.",
+          "tooltip": "(Optional) Shown in the history of the alert."
+        },
+        {
+          "name": "visibility",
+          "title": "Visibility",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Show or hide it in the console. Empty: leave it.",
+          "tooltip": "(Optional) Show or hide it in the console. Empty: leave it.",
+          "options": [
+            "Show",
+            "Hide"
+          ]
+        }
+      ],
+      "output_schema": {
+        "alert_ids": [],
+        "changes": [],
+        "errors": [],
+        "updated": ""
+      }
+    },
+    {
+      "operation": "fetch_alerts",
+      "title": "Fetch Alerts",
+      "description": "For Data Ingestion: returns every alert since a time, oldest first, with fields ready for mapping. Reads all pages.",
+      "category": "investigation",
+      "annotation": "fetch_alerts",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "since",
+          "title": "Since",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A date, epoch seconds, or a period such as 24h. Empty: 24h.",
+          "tooltip": "(Optional) A date, epoch seconds, or a period such as 24h. Empty: 24h.",
+          "placeholder": "24h"
+        },
+        {
+          "name": "time_field",
+          "title": "Time Field",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Which time of the alert counts.",
+          "tooltip": "(Optional) Which time of the alert counts.",
+          "options": [
+            "Created",
+            "Updated"
+          ],
+          "value": "Created"
+        },
+        {
+          "name": "minimum_severity",
+          "title": "Minimum Severity",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) This severity and above.",
+          "tooltip": "(Optional) This severity and above.",
+          "options": [
+            "Informational",
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+          ]
+        },
+        {
+          "name": "product",
+          "title": "Product",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Only alerts of these products, for example epp, idp.",
+          "tooltip": "(Optional) Only alerts of these products, for example epp, idp."
+        },
+        {
+          "name": "filter",
+          "title": "More Conditions (FQL)",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above.",
+          "tooltip": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above."
+        },
+        {
+          "name": "max_alerts",
+          "title": "Maximum Alerts",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Stop after this many, 10000 at most. \"more\" then says that there are others.",
+          "tooltip": "(Optional) Stop after this many, 10000 at most. \"more\" then says that there are others.",
+          "value": 1000
+        }
+      ],
+      "output_schema": {
+        "alerts": [
+          {
+            "cmdline": "",
+            "composite_id": "",
+            "created_epoch": "",
+            "created_timestamp": "",
+            "description": "",
+            "display_name": "",
+            "falcon_host_link": "",
+            "filename": "",
+            "filepath": "",
+            "host_external_ip": "",
+            "host_id": "",
+            "host_ip": "",
+            "host_mac": "",
+            "host_platform": "",
+            "hostname": "",
+            "md5": "",
+            "objective": "",
+            "product": "",
+            "raw": {
+              "agent_id": "",
+              "aggregate_id": "",
+              "assigned_to_name": "",
+              "assigned_to_uid": "",
+              "assigned_to_uuid": "",
+              "cid": "",
+              "cmdline": "",
+              "comments": [],
+              "composite_id": "",
+              "confidence": "",
+              "crawled_timestamp": "",
+              "created_timestamp": "",
+              "data_domains": [],
+              "description": "",
+              "device": {
+                "agent_version": "",
+                "cid": "",
+                "device_id": "",
+                "external_ip": "",
+                "groups": [],
+                "hostname": "",
+                "local_ip": "",
+                "mac_address": "",
+                "machine_domain": "",
+                "os_version": "",
+                "platform_name": "",
+                "product_type_desc": "",
+                "status": "",
+                "tags": []
+              },
+              "display_name": "",
+              "email_sent": "",
+              "external": "",
+              "filename": "",
+              "filepath": "",
+              "id": "",
+              "ioc_description": "",
+              "ioc_source": "",
+              "ioc_type": "",
+              "ioc_value": "",
+              "local_process_id": "",
+              "name": "",
+              "objective": "",
+              "pattern_disposition_description": "",
+              "pattern_disposition_details": {
+                "detect": "",
+                "process_blocked": "",
+                "quarantine_file": ""
+              },
+              "pattern_id": "",
+              "platform": "",
+              "process_id": "",
+              "process_start_time": "",
+              "product": "",
+              "scenario": "",
+              "seconds_to_resolved": "",
+              "seconds_to_triaged": "",
+              "severity": "",
+              "severity_name": "",
+              "sha256": "",
+              "show_in_ui": "",
+              "source_products": [],
+              "source_vendors": [],
+              "status": "",
+              "tactic": "",
+              "tactic_id": "",
+              "tags": [],
+              "technique": "",
+              "technique_id": "",
+              "timestamp": "",
+              "type": "",
+              "updated_timestamp": "",
+              "user_name": ""
+            },
+            "scenario": "",
+            "seen_epoch": "",
+            "severity": "",
+            "severity_name": "",
+            "sha256": "",
+            "status": "",
+            "tactic": "",
+            "tactic_id": "",
+            "technique": "",
+            "technique_id": "",
+            "type": "",
+            "updated_timestamp": "",
+            "user_name": ""
+          }
+        ],
+        "count": "",
+        "filter": "",
+        "more": ""
+      }
+    },
+    {
+      "operation": "search_hosts",
+      "title": "Search Hosts",
+      "description": "Finds hosts by name, address, platform, containment, user, group or time, and returns them in full.",
+      "category": "investigation",
+      "annotation": "search_hosts",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "hostname",
+          "title": "Hostname",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Name of the host. * stands for any text.",
+          "tooltip": "(Optional) Name of the host. * stands for any text."
+        },
+        {
+          "name": "ip_address",
+          "title": "IP Address",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Local or external address.",
+          "tooltip": "(Optional) Local or external address."
+        },
+        {
+          "name": "platform",
+          "title": "Platform",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: any.",
+          "tooltip": "(Optional) Empty: any.",
+          "options": [
+            "Windows",
+            "Mac",
+            "Linux"
+          ]
+        },
+        {
+          "name": "containment",
+          "title": "Containment",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: any.",
+          "tooltip": "(Optional) Empty: any.",
+          "options": [
+            "Normal",
+            "Containment Pending",
+            "Contained",
+            "Lift Pending"
+          ]
+        },
+        {
+          "name": "last_login_user",
+          "title": "Last User",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Name of the user who signed in last. * stands for any text.",
+          "tooltip": "(Optional) Name of the user who signed in last. * stands for any text."
+        },
+        {
+          "name": "host_group",
+          "title": "Host Group",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Pick a host group, or enter its name or ID.",
+          "tooltip": "(Optional) Pick a host group, or enter its name or ID.",
+          "apiOperation": "get_host_group_options",
+          "placeholder": "Workstations"
+        },
+        {
+          "name": "tags",
+          "title": "Tags",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Tags with their prefix, for example FalconGroupingTags/finance, separated by commas.",
+          "tooltip": "(Optional) Tags with their prefix, for example FalconGroupingTags/finance, separated by commas."
+        },
+        {
+          "name": "last_seen_after",
+          "title": "Last Seen After",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A date, or a period such as 24h or 7d.",
+          "tooltip": "(Optional) A date, or a period such as 24h or 7d."
+        },
+        {
+          "name": "last_seen_before",
+          "title": "Last Seen Before",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A date, or a period such as 24h or 7d.",
+          "tooltip": "(Optional) A date, or a period such as 24h or 7d."
+        },
+        {
+          "name": "filter",
+          "title": "More Conditions (FQL)",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above.",
+          "tooltip": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above."
+        },
+        {
+          "name": "sort",
+          "title": "Sort",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Field and direction. Empty: newest first.",
+          "tooltip": "(Optional) Field and direction. Empty: newest first.",
+          "placeholder": "severity|desc"
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 5000 at most.",
+          "tooltip": "(Optional) How many to return, 5000 at most.",
+          "value": 100
+        },
+        {
+          "name": "next",
+          "title": "Next",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) The value \"next\" of the answer before, to read the page after it.",
+          "tooltip": "(Optional) The value \"next\" of the answer before, to read the page after it."
+        }
+      ],
+      "output_schema": {
+        "filter": "",
+        "hosts": [
+          {
+            "agent_version": "",
+            "cid": "",
+            "connection_ip": "",
+            "device_id": "",
+            "device_policies": {
+              "device_control": {
+                "applied": "",
+                "applied_date": "",
+                "assigned_date": "",
+                "policy_id": "",
+                "policy_type": "",
+                "settings_hash": ""
+              },
+              "firewall": {
+                "applied": "",
+                "applied_date": "",
+                "assigned_date": "",
+                "policy_id": "",
+                "policy_type": "",
+                "settings_hash": ""
+              },
+              "prevention": {
+                "applied": "",
+                "applied_date": "",
+                "assigned_date": "",
+                "policy_id": "",
+                "policy_type": "",
+                "settings_hash": ""
+              },
+              "remote_response": {
+                "applied": "",
+                "applied_date": "",
+                "assigned_date": "",
+                "policy_id": "",
+                "policy_type": "",
+                "settings_hash": ""
+              },
+              "sensor_update": {
+                "applied": "",
+                "applied_date": "",
+                "assigned_date": "",
+                "policy_id": "",
+                "policy_type": "",
+                "settings_hash": ""
+              }
+            },
+            "external_ip": "",
+            "filesystem_containment_status": "",
+            "first_seen": "",
+            "groups": [],
+            "hostname": "",
+            "last_login_timestamp": "",
+            "last_login_user": "",
+            "last_reboot": "",
+            "last_seen": "",
+            "local_ip": "",
+            "mac_address": "",
+            "machine_domain": "",
+            "modified_timestamp": "",
+            "os_build": "",
+            "os_product_name": "",
+            "os_version": "",
+            "platform_id": "",
+            "platform_name": "",
+            "policies": [
+              {
+                "applied": "",
+                "applied_date": "",
+                "assigned_date": "",
+                "policy_id": "",
+                "policy_type": "",
+                "settings_hash": ""
+              }
+            ],
+            "product_type": "",
+            "product_type_desc": "",
+            "provision_status": "",
+            "reduced_functionality_mode": "",
+            "rtr_state": "",
+            "serial_number": "",
+            "status": "",
+            "system_manufacturer": "",
+            "system_product_name": "",
+            "tags": []
+          }
+        ],
+        "next": "",
+        "total": ""
+      }
+    },
+    {
+      "operation": "get_host",
+      "title": "Get Host",
+      "description": "Returns one host with its details and whether it is online.",
+      "category": "investigation",
+      "annotation": "get_host",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "host",
+          "title": "Host",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Hostname, IP address or host ID.",
+          "tooltip": "Hostname, IP address or host ID.",
+          "placeholder": "wks-0142"
+        }
+      ],
+      "output_schema": {
+        "host": {
+          "agent_version": "",
+          "cid": "",
+          "connection_ip": "",
+          "device_id": "",
+          "device_policies": {
+            "device_control": {
+              "applied": "",
+              "applied_date": "",
+              "assigned_date": "",
+              "policy_id": "",
+              "policy_type": "",
+              "settings_hash": ""
+            },
+            "firewall": {
+              "applied": "",
+              "applied_date": "",
+              "assigned_date": "",
+              "policy_id": "",
+              "policy_type": "",
+              "settings_hash": ""
+            },
+            "prevention": {
+              "applied": "",
+              "applied_date": "",
+              "assigned_date": "",
+              "policy_id": "",
+              "policy_type": "",
+              "settings_hash": ""
+            },
+            "remote_response": {
+              "applied": "",
+              "applied_date": "",
+              "assigned_date": "",
+              "policy_id": "",
+              "policy_type": "",
+              "settings_hash": ""
+            },
+            "sensor_update": {
+              "applied": "",
+              "applied_date": "",
+              "assigned_date": "",
+              "policy_id": "",
+              "policy_type": "",
+              "settings_hash": ""
+            }
+          },
+          "external_ip": "",
+          "filesystem_containment_status": "",
+          "first_seen": "",
+          "groups": [],
+          "hostname": "",
+          "last_login_timestamp": "",
+          "last_login_user": "",
+          "last_reboot": "",
+          "last_seen": "",
+          "local_ip": "",
+          "mac_address": "",
+          "machine_domain": "",
+          "modified_timestamp": "",
+          "os_build": "",
+          "os_product_name": "",
+          "os_version": "",
+          "platform_id": "",
+          "platform_name": "",
+          "policies": [
+            {
+              "applied": "",
+              "applied_date": "",
+              "assigned_date": "",
+              "policy_id": "",
+              "policy_type": "",
+              "settings_hash": ""
+            }
+          ],
+          "product_type": "",
+          "product_type_desc": "",
+          "provision_status": "",
+          "reduced_functionality_mode": "",
+          "rtr_state": "",
+          "serial_number": "",
+          "status": "",
+          "system_manufacturer": "",
+          "system_product_name": "",
+          "tags": []
+        },
+        "online_state": ""
+      }
+    },
+    {
+      "operation": "get_host_history",
+      "title": "Get Host History",
+      "description": "Returns who signed in to hosts, or which addresses they had.",
+      "category": "investigation",
+      "annotation": "get_host_history",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "hosts",
+          "title": "Hosts",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Up to 10 hostnames, IP addresses or host IDs, separated by commas.",
+          "tooltip": "Up to 10 hostnames, IP addresses or host IDs, separated by commas."
+        },
+        {
+          "name": "kind",
+          "title": "History Of",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "What to return.",
+          "tooltip": "What to return.",
+          "options": [
+            "Logins",
+            "Network Addresses"
+          ],
+          "value": "Logins",
+          "onchange": {
+            "Logins": [
+              {
+                "name": "from",
+                "title": "From",
+                "type": "text",
+                "required": false,
+                "editable": true,
+                "visible": true,
+                "description": "(Optional) A date, or a period such as 24h or 7d.",
+                "tooltip": "(Optional) A date, or a period such as 24h or 7d."
+              },
+              {
+                "name": "to",
+                "title": "To",
+                "type": "text",
+                "required": false,
+                "editable": true,
+                "visible": true,
+                "description": "(Optional) A date, or a period such as 24h or 7d.",
+                "tooltip": "(Optional) A date, or a period such as 24h or 7d."
+              },
+              {
+                "name": "limit",
+                "title": "Limit",
+                "type": "integer",
+                "required": false,
+                "editable": true,
+                "visible": true,
+                "description": "(Optional) How many to return, 100 at most.",
+                "tooltip": "(Optional) How many to return, 100 at most.",
+                "value": 100
+              }
+            ],
+            "Network Addresses": []
+          }
+        }
+      ],
+      "output_schema": {
+        "errors": [],
+        "hosts": [
+          {
+            "device_id": "",
+            "history": [
+              {
+                "ip_address": "",
+                "mac_address": "",
+                "timestamp": ""
+              }
+            ]
+          }
+        ],
+        "kind": ""
+      }
+    },
+    {
+      "operation": "contain_hosts",
+      "title": "Contain Hosts",
+      "description": "Cuts hosts off the network. Only the connection to CrowdStrike and the addresses of your containment policy stay open. Hosts that are contained already are left alone.",
+      "category": "containment",
+      "annotation": "contain_hosts",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "hosts",
+          "title": "Hosts",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Hostnames, IP addresses or host IDs, separated by commas.",
+          "tooltip": "Hostnames, IP addresses or host IDs, separated by commas.",
+          "placeholder": "wks-0142, wks-0143"
+        },
+        {
+          "name": "wait_seconds",
+          "title": "Wait (Seconds)",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How long to wait until the hosts are contained. An offline host stays pending until it is back.",
+          "tooltip": "(Optional) How long to wait until the hosts are contained. An offline host stays pending until it is back.",
+          "value": 60
+        }
+      ],
+      "output_schema": {
+        "finished": "",
+        "hosts": [
+          {
+            "device_id": "",
+            "hostname": "",
+            "status": "",
+            "status_before": ""
+          }
+        ],
+        "requested": ""
+      }
+    },
+    {
+      "operation": "lift_containment",
+      "title": "Lift Containment",
+      "description": "Gives contained hosts their network back.",
+      "category": "remediation",
+      "annotation": "lift_containment",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "hosts",
+          "title": "Hosts",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Hostnames, IP addresses or host IDs, separated by commas.",
+          "tooltip": "Hostnames, IP addresses or host IDs, separated by commas.",
+          "placeholder": "wks-0142, wks-0143"
+        },
+        {
+          "name": "wait_seconds",
+          "title": "Wait (Seconds)",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How long to wait until the hosts are back to normal.",
+          "tooltip": "(Optional) How long to wait until the hosts are back to normal.",
+          "value": 60
+        }
+      ],
+      "output_schema": {
+        "finished": "",
+        "hosts": [
+          {
+            "device_id": "",
+            "hostname": "",
+            "status": "",
+            "status_before": ""
+          }
+        ],
+        "requested": ""
+      }
+    },
+    {
+      "operation": "update_host_tags",
+      "title": "Update Host Tags",
+      "description": "Adds or removes Falcon grouping tags. Dynamic host groups can follow them.",
+      "category": "miscellaneous",
+      "annotation": "update_host_tags",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "hosts",
+          "title": "Hosts",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Hostnames, IP addresses or host IDs, separated by commas.",
+          "tooltip": "Hostnames, IP addresses or host IDs, separated by commas.",
+          "placeholder": "wks-0142, wks-0143"
+        },
+        {
+          "name": "action",
+          "title": "Action",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "What to do with the tags.",
+          "tooltip": "What to do with the tags.",
+          "options": [
+            "Add",
+            "Remove"
+          ],
+          "value": "Add"
+        },
+        {
+          "name": "tags",
+          "title": "Tags",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Tags, separated by commas. The prefix FalconGroupingTags/ is added for you.",
+          "tooltip": "Tags, separated by commas. The prefix FalconGroupingTags/ is added for you."
+        }
+      ],
+      "output_schema": {
+        "action": "",
+        "errors": [],
+        "hosts": [
+          {
+            "code": "",
+            "device_id": "",
+            "error": "",
+            "updated": ""
+          }
+        ],
+        "tags": []
+      }
+    },
+    {
+      "operation": "list_host_groups",
+      "title": "List Host Groups",
+      "description": "Returns host groups.",
+      "category": "investigation",
+      "annotation": "list_host_groups",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "name",
+          "title": "Name",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Name of the group. * stands for any text.",
+          "tooltip": "(Optional) Name of the group. * stands for any text."
+        },
+        {
+          "name": "filter",
+          "title": "More Conditions (FQL)",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above.",
+          "tooltip": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above."
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 500 at most.",
+          "tooltip": "(Optional) How many to return, 500 at most.",
+          "value": 100
+        },
+        {
+          "name": "offset",
+          "title": "Offset",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to skip, to read the next page.",
+          "tooltip": "(Optional) How many to skip, to read the next page.",
+          "value": 0
+        }
+      ],
+      "output_schema": {
+        "host_groups": [
+          {
+            "assignment_rule": "",
+            "created_by": "",
+            "created_timestamp": "",
+            "description": "",
+            "group_type": "",
+            "id": "",
+            "modified_by": "",
+            "modified_timestamp": "",
+            "name": ""
+          }
+        ],
+        "total": ""
+      }
+    },
+    {
+      "operation": "update_host_group",
+      "title": "Update Host Group",
+      "description": "Puts hosts into a static host group, or takes them out.",
+      "category": "miscellaneous",
+      "annotation": "update_host_group",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "host_group",
+          "title": "Host Group",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "A static host group: pick one, or enter its name or ID.",
+          "tooltip": "A static host group: pick one, or enter its name or ID.",
+          "apiOperation": "get_host_group_options",
+          "placeholder": "Workstations"
+        },
+        {
+          "name": "action",
+          "title": "Action",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "What to do with the hosts.",
+          "tooltip": "What to do with the hosts.",
+          "options": [
+            "Add",
+            "Remove"
+          ],
+          "value": "Add"
+        },
+        {
+          "name": "hosts",
+          "title": "Hosts",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Hostnames, IP addresses or host IDs, separated by commas.",
+          "tooltip": "Hostnames, IP addresses or host IDs, separated by commas.",
+          "placeholder": "wks-0142, wks-0143"
+        }
+      ],
+      "output_schema": {
+        "action": "",
+        "host_group": {
+          "assignment_rule": "",
+          "created_by": "",
+          "created_timestamp": "",
+          "description": "",
+          "group_type": "",
+          "id": "",
+          "modified_by": "",
+          "modified_timestamp": "",
+          "name": ""
+        },
+        "host_ids": []
+      }
+    },
+    {
+      "operation": "search_indicators",
+      "title": "Search Indicators",
+      "description": "Returns the custom indicators (IOCs) of this Falcon.",
+      "category": "investigation",
+      "annotation": "search_indicators",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "values",
+          "title": "Values",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Hashes, domains or addresses, separated by commas.",
+          "tooltip": "(Optional) Hashes, domains or addresses, separated by commas."
+        },
+        {
+          "name": "type",
+          "title": "Type",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: any.",
+          "tooltip": "(Optional) Empty: any.",
+          "options": [
+            "sha256",
+            "md5",
+            "domain",
+            "ipv4",
+            "ipv6"
+          ]
+        },
+        {
+          "name": "action",
+          "title": "Action",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: any.",
+          "tooltip": "(Optional) Empty: any.",
+          "options": [
+            "Detect Only",
+            "Block",
+            "Block, Hide Detection",
+            "Allow",
+            "No Action"
+          ]
+        },
+        {
+          "name": "severity",
+          "title": "Severity",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: any.",
+          "tooltip": "(Optional) Empty: any.",
+          "options": [
+            "Informational",
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+          ]
+        },
+        {
+          "name": "source",
+          "title": "Source",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Exactly this source.",
+          "tooltip": "(Optional) Exactly this source."
+        },
+        {
+          "name": "tags",
+          "title": "Tags",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Tags, separated by commas.",
+          "tooltip": "(Optional) Tags, separated by commas."
+        },
+        {
+          "name": "filter",
+          "title": "More Conditions (FQL)",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above.",
+          "tooltip": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above."
+        },
+        {
+          "name": "sort",
+          "title": "Sort",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Field and direction. Empty: newest first.",
+          "tooltip": "(Optional) Field and direction. Empty: newest first.",
+          "placeholder": "severity|desc"
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 2000 at most.",
+          "tooltip": "(Optional) How many to return, 2000 at most.",
+          "value": 100
+        },
+        {
+          "name": "offset",
+          "title": "Offset",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to skip, to read the next page.",
+          "tooltip": "(Optional) How many to skip, to read the next page.",
+          "value": 0
+        }
+      ],
+      "output_schema": {
+        "filter": "",
+        "indicators": [
+          {
+            "action": "",
+            "applied_globally": "",
+            "created_by": "",
+            "created_on": "",
+            "deleted": "",
+            "description": "",
+            "expiration": "",
+            "from_parent": "",
+            "host_groups": [],
+            "id": "",
+            "metadata": {
+              "filename": ""
+            },
+            "mobile_action": "",
+            "modified_by": "",
+            "modified_on": "",
+            "platforms": [],
+            "severity": "",
+            "source": "",
+            "tags": [],
+            "type": "",
+            "value": ""
+          }
+        ],
+        "total": ""
+      }
+    },
+    {
+      "operation": "create_indicators",
+      "title": "Create Indicators",
+      "description": "Adds hashes, domains or addresses, to be detected, blocked or allowed. The type is found from the value.",
+      "category": "containment",
+      "annotation": "create_indicators",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "values",
+          "title": "Values",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "SHA256, MD5, domains, IPv4 or IPv6 addresses, separated by commas or lines, 200 at most.",
+          "tooltip": "SHA256, MD5, domains, IPv4 or IPv6 addresses, separated by commas or lines, 200 at most."
+        },
+        {
+          "name": "action",
+          "title": "Action",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Domains and addresses can only be detected. Hashes can be blocked and allowed as well.",
+          "tooltip": "Domains and addresses can only be detected. Hashes can be blocked and allowed as well.",
+          "options": [
+            "Detect Only",
+            "Block",
+            "Block, Hide Detection",
+            "Allow",
+            "No Action"
+          ],
+          "value": "Detect Only"
+        },
+        {
+          "name": "platforms",
+          "title": "Platforms",
+          "type": "multiselect",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Operating systems it applies to.",
+          "tooltip": "(Optional) Operating systems it applies to.",
+          "options": [
+            "Windows",
+            "Mac",
+            "Linux"
+          ]
+        },
+        {
+          "name": "severity",
+          "title": "Severity",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Severity of the detections it causes.",
+          "tooltip": "(Optional) Severity of the detections it causes.",
+          "options": [
+            "Informational",
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+          ]
+        },
+        {
+          "name": "host_groups",
+          "title": "Host Groups",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Names or IDs of the only host groups it applies to, separated by commas. Empty: all hosts.",
+          "tooltip": "(Optional) Names or IDs of the only host groups it applies to, separated by commas. Empty: all hosts."
+        },
+        {
+          "name": "expiration",
+          "title": "Expiration",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) When it stops: a date, or a time from now such as 30d. Empty: never.",
+          "tooltip": "(Optional) When it stops: a date, or a time from now such as 30d. Empty: never.",
+          "placeholder": "30d"
+        },
+        {
+          "name": "description",
+          "title": "Description",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Why it is there.",
+          "tooltip": "(Optional) Why it is there."
+        },
+        {
+          "name": "source",
+          "title": "Source",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Where it comes from.",
+          "tooltip": "(Optional) Where it comes from."
+        },
+        {
+          "name": "tags",
+          "title": "Tags",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Tags, separated by commas.",
+          "tooltip": "(Optional) Tags, separated by commas."
+        },
+        {
+          "name": "comment",
+          "title": "Comment",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Kept in the audit log of CrowdStrike.",
+          "tooltip": "(Optional) Kept in the audit log of CrowdStrike."
+        },
+        {
+          "name": "ignore_warnings",
+          "title": "Ignore Warnings",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "Create it even if CrowdStrike warns, for example about a very common file.",
+          "tooltip": "Create it even if CrowdStrike warns, for example about a very common file.",
+          "value": false
+        }
+      ],
+      "output_schema": {
+        "created": "",
+        "errors": [],
+        "indicators": [
+          {
+            "action": "",
+            "applied_globally": "",
+            "created_by": "",
+            "created_on": "",
+            "deleted": "",
+            "description": "",
+            "expiration": "",
+            "expired": "",
+            "from_parent": "",
+            "id": "",
+            "modified_by": "",
+            "modified_on": "",
+            "platforms": [],
+            "severity": "",
+            "source": "",
+            "tags": [],
+            "type": "",
+            "value": ""
+          }
+        ]
+      }
+    },
+    {
+      "operation": "update_indicators",
+      "title": "Update Indicators",
+      "description": "Changes custom indicators, given by value or ID. Empty fields stay as they are.",
+      "category": "miscellaneous",
+      "annotation": "update_indicators",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "values",
+          "title": "Values",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Hashes, domains or addresses, separated by commas. Give these or Indicator IDs.",
+          "tooltip": "(Optional) Hashes, domains or addresses, separated by commas. Give these or Indicator IDs."
+        },
+        {
+          "name": "indicator_ids",
+          "title": "Indicator IDs",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) IDs, separated by commas.",
+          "tooltip": "(Optional) IDs, separated by commas."
+        },
+        {
+          "name": "action",
+          "title": "Action",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: leave it.",
+          "tooltip": "(Optional) Empty: leave it.",
+          "options": [
+            "Detect Only",
+            "Block",
+            "Block, Hide Detection",
+            "Allow",
+            "No Action"
+          ]
+        },
+        {
+          "name": "applies_to",
+          "title": "Applies To",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: leave it. Host Groups below narrow it.",
+          "tooltip": "(Optional) Empty: leave it. Host Groups below narrow it.",
+          "options": [
+            "All Hosts"
+          ]
+        },
+        {
+          "name": "platforms",
+          "title": "Platforms",
+          "type": "multiselect",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Operating systems it applies to.",
+          "tooltip": "(Optional) Operating systems it applies to.",
+          "options": [
+            "Windows",
+            "Mac",
+            "Linux"
+          ]
+        },
+        {
+          "name": "severity",
+          "title": "Severity",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Severity of the detections it causes.",
+          "tooltip": "(Optional) Severity of the detections it causes.",
+          "options": [
+            "Informational",
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+          ]
+        },
+        {
+          "name": "host_groups",
+          "title": "Host Groups",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Names or IDs of the only host groups it applies to, separated by commas. Empty: all hosts.",
+          "tooltip": "(Optional) Names or IDs of the only host groups it applies to, separated by commas. Empty: all hosts."
+        },
+        {
+          "name": "expiration",
+          "title": "Expiration",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) When it stops: a date, or a time from now such as 30d. Empty: never.",
+          "tooltip": "(Optional) When it stops: a date, or a time from now such as 30d. Empty: never.",
+          "placeholder": "30d"
+        },
+        {
+          "name": "description",
+          "title": "Description",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Why it is there.",
+          "tooltip": "(Optional) Why it is there."
+        },
+        {
+          "name": "source",
+          "title": "Source",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Where it comes from.",
+          "tooltip": "(Optional) Where it comes from."
+        },
+        {
+          "name": "tags",
+          "title": "Tags",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Tags, separated by commas.",
+          "tooltip": "(Optional) Tags, separated by commas."
+        },
+        {
+          "name": "comment",
+          "title": "Comment",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Kept in the audit log of CrowdStrike.",
+          "tooltip": "(Optional) Kept in the audit log of CrowdStrike."
+        }
+      ],
+      "output_schema": {
+        "errors": [],
+        "indicators": [
+          {
+            "action": "",
+            "applied_globally": "",
+            "created_by": "",
+            "created_on": "",
+            "deleted": "",
+            "description": "",
+            "expiration": "",
+            "expired": "",
+            "from_parent": "",
+            "host_groups": [],
+            "id": "",
+            "modified_by": "",
+            "modified_on": "",
+            "platforms": [],
+            "severity": "",
+            "source": "",
+            "tags": [],
+            "type": "",
+            "value": ""
+          }
+        ],
+        "updated": ""
+      }
+    },
+    {
+      "operation": "delete_indicators",
+      "title": "Delete Indicators",
+      "description": "Deletes custom indicators, given by value or ID.",
+      "category": "remediation",
+      "annotation": "delete_indicators",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "values",
+          "title": "Values",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Hashes, domains or addresses, separated by commas. Give these or Indicator IDs.",
+          "tooltip": "(Optional) Hashes, domains or addresses, separated by commas. Give these or Indicator IDs."
+        },
+        {
+          "name": "indicator_ids",
+          "title": "Indicator IDs",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) IDs, separated by commas.",
+          "tooltip": "(Optional) IDs, separated by commas."
+        },
+        {
+          "name": "comment",
+          "title": "Comment",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Kept in the audit log of CrowdStrike.",
+          "tooltip": "(Optional) Kept in the audit log of CrowdStrike."
+        }
+      ],
+      "output_schema": {
+        "deleted": "",
+        "errors": [],
+        "indicator_ids": []
+      }
+    },
+    {
+      "operation": "find_hosts_by_indicator",
+      "title": "Find Hosts by Indicator",
+      "description": "Returns the hosts on which a hash, domain or address was seen. No host is a normal answer, not an error.",
+      "category": "investigation",
+      "annotation": "find_hosts_by_indicator",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "value",
+          "title": "Indicator",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "A SHA256, MD5, domain, IPv4 or IPv6 address.",
+          "tooltip": "A SHA256, MD5, domain, IPv4 or IPv6 address."
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 100 at most.",
+          "tooltip": "(Optional) How many to return, 100 at most.",
+          "value": 100
+        }
+      ],
+      "output_schema": {
+        "host_count": "",
+        "host_ids": [],
+        "hosts": [
+          {
+            "agent_version": "",
+            "cid": "",
+            "connection_ip": "",
+            "device_id": "",
+            "device_policies": {
+              "device_control": {
+                "applied": "",
+                "applied_date": "",
+                "assigned_date": "",
+                "policy_id": "",
+                "policy_type": "",
+                "settings_hash": ""
+              },
+              "firewall": {
+                "applied": "",
+                "applied_date": "",
+                "assigned_date": "",
+                "policy_id": "",
+                "policy_type": "",
+                "settings_hash": ""
+              },
+              "prevention": {
+                "applied": "",
+                "applied_date": "",
+                "assigned_date": "",
+                "policy_id": "",
+                "policy_type": "",
+                "settings_hash": ""
+              },
+              "remote_response": {
+                "applied": "",
+                "applied_date": "",
+                "assigned_date": "",
+                "policy_id": "",
+                "policy_type": "",
+                "settings_hash": ""
+              },
+              "sensor_update": {
+                "applied": "",
+                "applied_date": "",
+                "assigned_date": "",
+                "policy_id": "",
+                "policy_type": "",
+                "settings_hash": ""
+              }
+            },
+            "external_ip": "",
+            "filesystem_containment_status": "",
+            "first_seen": "",
+            "groups": [],
+            "hostname": "",
+            "last_login_timestamp": "",
+            "last_login_user": "",
+            "last_reboot": "",
+            "last_seen": "",
+            "local_ip": "",
+            "mac_address": "",
+            "machine_domain": "",
+            "modified_timestamp": "",
+            "os_build": "",
+            "os_product_name": "",
+            "os_version": "",
+            "platform_id": "",
+            "platform_name": "",
+            "policies": [
+              {
+                "applied": "",
+                "applied_date": "",
+                "assigned_date": "",
+                "policy_id": "",
+                "policy_type": "",
+                "settings_hash": ""
+              }
+            ],
+            "product_type": "",
+            "product_type_desc": "",
+            "provision_status": "",
+            "reduced_functionality_mode": "",
+            "rtr_state": "",
+            "serial_number": "",
+            "status": "",
+            "system_manufacturer": "",
+            "system_product_name": "",
+            "tags": []
+          }
+        ],
+        "type": "",
+        "value": ""
+      }
+    },
+    {
+      "operation": "get_processes",
+      "title": "Get Processes",
+      "description": "Returns processes by ID, or those of a host that touched an indicator.",
+      "category": "investigation",
+      "annotation": "get_processes",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "process_ids",
+          "title": "Process IDs",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Falcon process IDs, separated by commas. Give these, or Indicator and Host.",
+          "tooltip": "(Optional) Falcon process IDs, separated by commas. Give these, or Indicator and Host."
+        },
+        {
+          "name": "value",
+          "title": "Indicator",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A SHA256, MD5, domain, IPv4 or IPv6 address.",
+          "tooltip": "(Optional) A SHA256, MD5, domain, IPv4 or IPv6 address."
+        },
+        {
+          "name": "host",
+          "title": "Host",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Hostname, IP address or host ID.",
+          "tooltip": "(Optional) Hostname, IP address or host ID."
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 100 at most.",
+          "tooltip": "(Optional) How many to return, 100 at most.",
+          "value": 50
+        }
+      ],
+      "output_schema": {
+        "errors": [],
+        "processes": [
+          {
+            "command_line": "",
+            "device_id": "",
+            "file_name": "",
+            "process_id": "",
+            "process_id_local": "",
+            "start_timestamp": "",
+            "start_timestamp_raw": "",
+            "stop_timestamp": "",
+            "stop_timestamp_raw": ""
+          }
+        ],
+        "total": ""
+      }
+    },
+    {
+      "operation": "run_command",
+      "title": "Run Command on Host",
+      "description": "Runs a real time response command on a host, waits for its output and closes the session.",
+      "category": "remediation",
+      "annotation": "run_command",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "host",
+          "title": "Host",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Hostname, IP address or host ID.",
+          "tooltip": "Hostname, IP address or host ID.",
+          "placeholder": "wks-0142"
+        },
+        {
+          "name": "command",
+          "title": "Command",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "The command as in the Falcon console, for example: ps, netstat, ls C:\\Users, kill 1234, runscript -CloudFile=\"Collect\".",
+          "tooltip": "The command as in the Falcon console, for example: ps, netstat, ls C:\\Users, kill 1234, runscript -CloudFile=\"Collect\".",
+          "placeholder": "ps"
+        },
+        {
+          "name": "level",
+          "title": "Level",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) The permission to use. Automatic takes the lowest one that has the command.",
+          "tooltip": "(Optional) The permission to use. Automatic takes the lowest one that has the command.",
+          "options": [
+            "Automatic",
+            "Read",
+            "Active Responder",
+            "Administrator"
+          ],
+          "value": "Automatic"
+        },
+        {
+          "name": "queue_offline",
+          "title": "Queue if Offline",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "If the host is offline, run the command when it comes back. Read the output later with Get Command Result.",
+          "tooltip": "If the host is offline, run the command when it comes back. Read the output later with Get Command Result.",
+          "value": false
+        },
+        {
+          "name": "wait_seconds",
+          "title": "Wait (Seconds)",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How long to wait for the output. A command that takes longer goes on; read it with Get Command Result.",
+          "tooltip": "(Optional) How long to wait for the output. A command that takes longer goes on; read it with Get Command Result.",
+          "value": 60
+        },
+        {
+          "name": "keep_session",
+          "title": "Keep Session",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "Leave the session open for further commands. Falcon ends it after 10 minutes without use.",
+          "tooltip": "Leave the session open for further commands. Falcon ends it after 10 minutes without use.",
+          "value": false
+        }
+      ],
+      "output_schema": {
+        "cloud_request_id": "",
+        "command": "",
+        "complete": "",
+        "host_id": "",
+        "level": "",
+        "queued": "",
+        "session_closed": "",
+        "session_id": "",
+        "stderr": "",
+        "stdout": "",
+        "succeeded": ""
+      }
+    },
+    {
+      "operation": "get_command_result",
+      "title": "Get Command Result",
+      "description": "Returns the output of a command that was queued or took longer than Run Command waited.",
+      "category": "investigation",
+      "annotation": "get_command_result",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "cloud_request_id",
+          "title": "Request ID",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "The cloud_request_id that Run Command returned.",
+          "tooltip": "The cloud_request_id that Run Command returned."
+        },
+        {
+          "name": "level",
+          "title": "Level",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "The level that Run Command returned.",
+          "tooltip": "The level that Run Command returned.",
+          "options": [
+            "Read",
+            "Active Responder",
+            "Administrator"
+          ],
+          "value": "Read"
+        },
+        {
+          "name": "session_id",
+          "title": "Session ID",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) The session to close when the command is finished.",
+          "tooltip": "(Optional) The session to close when the command is finished."
+        },
+        {
+          "name": "wait_seconds",
+          "title": "Wait (Seconds)",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How long to wait for the output.",
+          "tooltip": "(Optional) How long to wait for the output.",
+          "value": 0
+        }
+      ],
+      "output_schema": {
+        "cloud_request_id": "",
+        "complete": "",
+        "level": "",
+        "session_closed": "",
+        "stderr": "",
+        "stdout": "",
+        "succeeded": ""
+      }
+    },
+    {
+      "operation": "get_file",
+      "title": "Get File from Host",
+      "description": "Copies a file from a host into FortiSOAR as an attachment: a 7z archive with the password \"infected\".",
+      "category": "investigation",
+      "annotation": "get_file",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "host",
+          "title": "Host",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Hostname, IP address or host ID.",
+          "tooltip": "Hostname, IP address or host ID.",
+          "placeholder": "wks-0142"
+        },
+        {
+          "name": "path",
+          "title": "File Path",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Full path of the file on the host.",
+          "tooltip": "Full path of the file on the host.",
+          "placeholder": "C:\\Users\\j.doe\\Downloads\\invoice.docm"
+        },
+        {
+          "name": "wait_seconds",
+          "title": "Wait (Seconds)",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How long to wait for the upload. Raise it for a large file.",
+          "tooltip": "(Optional) How long to wait for the upload. Raise it for a large file.",
+          "value": 120
+        }
+      ],
+      "output_schema": {
+        "archive_name": "",
+        "archive_password": "",
+        "attachment": {
+          "@id": "",
+          "name": ""
+        },
+        "host_id": "",
+        "path": "",
+        "session_closed": "",
+        "sha256": "",
+        "size": ""
+      }
+    },
+    {
+      "operation": "list_response_files",
+      "title": "List Response Scripts and Files",
+      "description": "Returns the scripts and files that real time response can use.",
+      "category": "investigation",
+      "annotation": "list_response_files",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "kind",
+          "title": "Kind",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "What to list.",
+          "tooltip": "What to list.",
+          "options": [
+            "Custom Scripts",
+            "Put Files",
+            "Falcon Scripts"
+          ],
+          "value": "Custom Scripts"
+        },
+        {
+          "name": "name",
+          "title": "Name",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) * stands for any text.",
+          "tooltip": "(Optional) * stands for any text."
+        },
+        {
+          "name": "filter",
+          "title": "More Conditions (FQL)",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above.",
+          "tooltip": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above."
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 100 at most.",
+          "tooltip": "(Optional) How many to return, 100 at most.",
+          "value": 100
+        },
+        {
+          "name": "offset",
+          "title": "Offset",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to skip, to read the next page.",
+          "tooltip": "(Optional) How many to skip, to read the next page.",
+          "value": 0
+        }
+      ],
+      "output_schema": {
+        "files": [
+          {
+            "comments_for_audit_log": "",
+            "content": "",
+            "created_by": "",
+            "created_by_uuid": "",
+            "created_timestamp": "",
+            "description": "",
+            "file_type": "",
+            "id": "",
+            "modified_by": "",
+            "modified_timestamp": "",
+            "name": "",
+            "permission_type": "",
+            "platform": [],
+            "run_attempt_count": "",
+            "run_success_count": "",
+            "sha256": "",
+            "size": "",
+            "write_access": ""
+          }
+        ],
+        "kind": "",
+        "total": ""
+      }
+    },
+    {
+      "operation": "close_session",
+      "title": "Close Session",
+      "description": "Closes a real time response session that was kept open.",
+      "category": "miscellaneous",
+      "annotation": "close_session",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "session_id",
+          "title": "Session ID",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "The session_id that Run Command returned.",
+          "tooltip": "The session_id that Run Command returned."
+        }
+      ],
+      "output_schema": {
+        "closed": "",
+        "session_id": ""
+      }
+    },
+    {
+      "operation": "search_quarantined_files",
+      "title": "Search Quarantined Files",
+      "description": "Returns files that Falcon has quarantined.",
+      "category": "investigation",
+      "annotation": "search_quarantined_files",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "state",
+          "title": "State",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: any.",
+          "tooltip": "(Optional) Empty: any.",
+          "options": [
+            "Quarantined",
+            "Released",
+            "Deleted"
+          ]
+        },
+        {
+          "name": "sha256",
+          "title": "SHA256",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Hashes, separated by commas.",
+          "tooltip": "(Optional) Hashes, separated by commas."
+        },
+        {
+          "name": "hostname",
+          "title": "Hostname",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) * stands for any text.",
+          "tooltip": "(Optional) * stands for any text."
+        },
+        {
+          "name": "username",
+          "title": "User",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) * stands for any text.",
+          "tooltip": "(Optional) * stands for any text."
+        },
+        {
+          "name": "filter",
+          "title": "More Conditions (FQL)",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above.",
+          "tooltip": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above."
+        },
+        {
+          "name": "sort",
+          "title": "Sort",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Field and direction. Empty: newest first.",
+          "tooltip": "(Optional) Field and direction. Empty: newest first.",
+          "placeholder": "severity|desc"
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 500 at most.",
+          "tooltip": "(Optional) How many to return, 500 at most.",
+          "value": 100
+        },
+        {
+          "name": "offset",
+          "title": "Offset",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to skip, to read the next page.",
+          "tooltip": "(Optional) How many to skip, to read the next page.",
+          "value": 0
+        }
+      ],
+      "output_schema": {
+        "files": [
+          {
+            "aid": "",
+            "alert_ids": [],
+            "cid": "",
+            "date_created": "",
+            "date_updated": "",
+            "detect_ids": [],
+            "hostname": "",
+            "id": "",
+            "paths": [
+              {
+                "filename": "",
+                "path": "",
+                "state": ""
+              }
+            ],
+            "sha256": "",
+            "state": "",
+            "username": ""
+          }
+        ],
+        "filter": "",
+        "total": ""
+      }
+    },
+    {
+      "operation": "update_quarantined_files",
+      "title": "Update Quarantined Files",
+      "description": "Releases quarantined files, puts released ones back, or deletes them for good.",
+      "category": "remediation",
+      "annotation": "update_quarantined_files",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "file_ids",
+          "title": "File IDs",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "IDs from Search Quarantined Files, separated by commas.",
+          "tooltip": "IDs from Search Quarantined Files, separated by commas."
+        },
+        {
+          "name": "action",
+          "title": "Action",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Delete cannot be undone.",
+          "tooltip": "Delete cannot be undone.",
+          "options": [
+            "Release",
+            "Quarantine Again",
+            "Delete"
+          ]
+        },
+        {
+          "name": "comment",
+          "title": "Comment",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Kept in the audit log of CrowdStrike.",
+          "tooltip": "(Optional) Kept in the audit log of CrowdStrike."
+        }
+      ],
+      "output_schema": {
+        "action": "",
+        "errors": [],
+        "file_ids": [],
+        "updated": ""
+      }
+    },
+    {
+      "operation": "start_scan",
+      "title": "Start Scan",
+      "description": "Scans files on hosts now.",
+      "category": "remediation",
+      "annotation": "start_scan",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "hosts",
+          "title": "Hosts",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Hostnames, IP addresses or host IDs, separated by commas. Give these, or Host Groups.",
+          "tooltip": "(Optional) Hostnames, IP addresses or host IDs, separated by commas. Give these, or Host Groups."
+        },
+        {
+          "name": "host_groups",
+          "title": "Host Groups",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Names or IDs, separated by commas.",
+          "tooltip": "(Optional) Names or IDs, separated by commas."
+        },
+        {
+          "name": "file_paths",
+          "title": "File Paths",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "What to scan, separated by commas. * stands for any text.",
+          "tooltip": "What to scan, separated by commas. * stands for any text.",
+          "placeholder": "C:\\Users\\*"
+        },
+        {
+          "name": "exclusions",
+          "title": "Exclusions",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) What to leave out, separated by commas.",
+          "tooltip": "(Optional) What to leave out, separated by commas."
+        },
+        {
+          "name": "quarantine",
+          "title": "Quarantine",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "Quarantine what the prevention level finds.",
+          "tooltip": "Quarantine what the prevention level finds.",
+          "value": true
+        },
+        {
+          "name": "detection_level",
+          "title": "Detection Level",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How suspicious a file must be to be reported.",
+          "tooltip": "(Optional) How suspicious a file must be to be reported.",
+          "options": [
+            "Disabled",
+            "Cautious",
+            "Moderate",
+            "Aggressive",
+            "Extra Aggressive"
+          ],
+          "value": "Moderate"
+        },
+        {
+          "name": "prevention_level",
+          "title": "Prevention Level",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How suspicious a file must be to be quarantined. Not higher than Detection Level.",
+          "tooltip": "(Optional) How suspicious a file must be to be quarantined. Not higher than Detection Level.",
+          "options": [
+            "Disabled",
+            "Cautious",
+            "Moderate",
+            "Aggressive",
+            "Extra Aggressive"
+          ],
+          "value": "Moderate"
+        },
+        {
+          "name": "cpu_use",
+          "title": "CPU Use",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How much the scan may use.",
+          "tooltip": "(Optional) How much the scan may use.",
+          "options": [
+            "Up to 1%",
+            "Up to 25%",
+            "Up to 50%",
+            "Up to 75%",
+            "Up to 100%"
+          ],
+          "value": "Up to 25%"
+        },
+        {
+          "name": "max_hours",
+          "title": "Maximum Hours",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Stop the scan after this time. 0: no limit.",
+          "tooltip": "(Optional) Stop the scan after this time. 0: no limit.",
+          "value": 2
+        },
+        {
+          "name": "notify_user",
+          "title": "Notify User",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "Show a message on the host.",
+          "tooltip": "Show a message on the host.",
+          "value": false
+        },
+        {
+          "name": "description",
+          "title": "Description",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Shown in the console.",
+          "tooltip": "(Optional) Shown in the console."
+        }
+      ],
+      "output_schema": {
+        "scan": {
+          "cid": "",
+          "cloud_ml_level_detection": "",
+          "cloud_ml_level_prevention": "",
+          "completed_host_count": "",
+          "cpu_priority": "",
+          "created_by": "",
+          "created_on": "",
+          "description": "",
+          "endpoint_notification": "",
+          "filecount": {},
+          "host_groups": [],
+          "hosts": [],
+          "id": "",
+          "initiated_from": "",
+          "last_updated": "",
+          "max_duration": "",
+          "metadata": [],
+          "missing_host_count": "",
+          "pause_duration": "",
+          "profile_id": "",
+          "quarantine": "",
+          "scan_inclusions": [],
+          "sensor_ml_level_detection": "",
+          "sensor_ml_level_prevention": "",
+          "started_host_count": "",
+          "status": "",
+          "targeted_host_count": ""
+        },
+        "scan_id": "",
+        "status": ""
+      }
+    },
+    {
+      "operation": "get_scan",
+      "title": "Get Scan",
+      "description": "Returns the state and findings of a scan, and can wait until it is finished.",
+      "category": "investigation",
+      "annotation": "get_scan",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "scan_id",
+          "title": "Scan ID",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "The scan_id that Start Scan returned.",
+          "tooltip": "The scan_id that Start Scan returned."
+        },
+        {
+          "name": "wait_seconds",
+          "title": "Wait (Seconds)",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How long to wait until the scan is finished.",
+          "tooltip": "(Optional) How long to wait until the scan is finished.",
+          "value": 0
+        }
+      ],
+      "output_schema": {
+        "finished": "",
+        "scan": {
+          "cid": "",
+          "cloud_ml_level_detection": "",
+          "cloud_ml_level_prevention": "",
+          "completed_host_count": "",
+          "cpu_priority": "",
+          "created_by": "",
+          "created_on": "",
+          "description": "",
+          "endpoint_notification": "",
+          "filecount": {
+            "malicious": "",
+            "quarantined": "",
+            "scanned": "",
+            "skipped": "",
+            "traversed": ""
+          },
+          "host_groups": [],
+          "hosts": [],
+          "id": "",
+          "initiated_from": "",
+          "last_updated": "",
+          "max_duration": "",
+          "metadata": [
+            {
+              "completed_on": "",
+              "filecount": {
+                "malicious": "",
+                "quarantined": "",
+                "scanned": "",
+                "skipped": "",
+                "traversed": ""
+              },
+              "host_id": "",
+              "host_name": "",
+              "host_scan_id": "",
+              "last_updated": "",
+              "scan_host_metadata_id": "",
+              "started_on": "",
+              "status": ""
+            }
+          ],
+          "missing_host_count": "",
+          "pause_duration": "",
+          "profile_id": "",
+          "quarantine": "",
+          "scan_completed_on": "",
+          "scan_inclusions": [],
+          "scan_started_on": "",
+          "sensor_ml_level_detection": "",
+          "sensor_ml_level_prevention": "",
+          "started_host_count": "",
+          "status": "",
+          "targeted_host_count": ""
+        },
+        "scan_id": "",
+        "status": ""
+      }
+    },
+    {
+      "operation": "search_vulnerabilities",
+      "title": "Search Vulnerabilities",
+      "description": "Returns vulnerabilities by CVE, host, status or severity, with host and remedy. Needs Falcon Exposure Management (Spotlight).",
+      "category": "investigation",
+      "annotation": "search_vulnerabilities",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "cve_ids",
+          "title": "CVE IDs",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Separated by commas.",
+          "tooltip": "(Optional) Separated by commas.",
+          "placeholder": "CVE-2021-44228"
+        },
+        {
+          "name": "host",
+          "title": "Host",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Hostname, IP address or host ID.",
+          "tooltip": "(Optional) Hostname, IP address or host ID."
+        },
+        {
+          "name": "status",
+          "title": "Status",
+          "type": "multiselect",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: any.",
+          "tooltip": "(Optional) Empty: any.",
+          "options": [
+            "Open",
+            "Closed",
+            "Reopen",
+            "Expired"
+          ]
+        },
+        {
+          "name": "severity",
+          "title": "Severity",
+          "type": "multiselect",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: any.",
+          "tooltip": "(Optional) Empty: any.",
+          "options": [
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+          ]
+        },
+        {
+          "name": "known_exploited",
+          "title": "Known Exploited Only",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "Only CVEs in the CISA catalog of exploited vulnerabilities.",
+          "tooltip": "Only CVEs in the CISA catalog of exploited vulnerabilities.",
+          "value": false
+        },
+        {
+          "name": "filter",
+          "title": "More Conditions (FQL)",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above.",
+          "tooltip": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above."
+        },
+        {
+          "name": "sort",
+          "title": "Sort",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Field and direction. Empty: newest first.",
+          "tooltip": "(Optional) Field and direction. Empty: newest first.",
+          "placeholder": "severity|desc"
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 5000 at most.",
+          "tooltip": "(Optional) How many to return, 5000 at most.",
+          "value": 100
+        },
+        {
+          "name": "next",
+          "title": "Next",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) The value \"next\" of the answer before, to read the page after it.",
+          "tooltip": "(Optional) The value \"next\" of the answer before, to read the page after it."
+        }
+      ],
+      "output_schema": {
+        "filter": "",
+        "next": "",
+        "total": "",
+        "vulnerabilities": [
+          {
+            "aid": "",
+            "apps": [
+              {
+                "product_name_normalized": "",
+                "product_name_version": "",
+                "remediation": {
+                  "ids": []
+                },
+                "sub_status": "",
+                "vendor_normalized": ""
+              }
+            ],
+            "cid": "",
+            "closed_timestamp": "",
+            "confidence": "",
+            "created_timestamp": "",
+            "cve": {
+              "base_score": "",
+              "cisa_info": {
+                "is_cisa_kev": ""
+              },
+              "description": "",
+              "exploit_status": "",
+              "exprt_rating": "",
+              "id": "",
+              "published_date": "",
+              "severity": "",
+              "types": [],
+              "vector": ""
+            },
+            "data_providers": [
+              {
+                "provider": ""
+              }
+            ],
+            "host_info": {
+              "asset_criticality": "",
+              "groups": [
+                {
+                  "id": "",
+                  "name": ""
+                }
+              ],
+              "hostname": "",
+              "internet_exposure": "",
+              "local_ip": "",
+              "machine_domain": "",
+              "managed_by": "",
+              "os_build": "",
+              "os_version": "",
+              "ou": "",
+              "platform": "",
+              "product_type_desc": "",
+              "site_name": "",
+              "system_manufacturer": "",
+              "tags": []
+            },
+            "id": "",
+            "remediation": {
+              "entities": [
+                {
+                  "action": "",
+                  "id": "",
+                  "link": "",
+                  "reference": "",
+                  "title": "",
+                  "vendor_url": ""
+                }
+              ],
+              "ids": []
+            },
+            "status": "",
+            "suppression_info": {
+              "is_suppressed": ""
+            },
+            "updated_timestamp": "",
+            "vulnerability_id": ""
+          }
+        ]
+      }
+    },
+    {
+      "operation": "search_cases",
+      "title": "Search Cases",
+      "description": "Finds cases, which have replaced incidents in Falcon.",
+      "category": "investigation",
+      "annotation": "search_cases",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "status",
+          "title": "Status",
+          "type": "multiselect",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: any.",
+          "tooltip": "(Optional) Empty: any.",
+          "options": [
+            "New",
+            "In Progress",
+            "Reopened",
+            "Closed"
+          ]
+        },
+        {
+          "name": "minimum_severity",
+          "title": "Minimum Severity",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) This severity and above.",
+          "tooltip": "(Optional) This severity and above.",
+          "options": [
+            "Informational",
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+          ]
+        },
+        {
+          "name": "name",
+          "title": "Name",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) * stands for any text.",
+          "tooltip": "(Optional) * stands for any text."
+        },
+        {
+          "name": "tags",
+          "title": "Tags",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Tags, separated by commas.",
+          "tooltip": "(Optional) Tags, separated by commas."
+        },
+        {
+          "name": "created_after",
+          "title": "Created After",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A date, or a period such as 24h or 7d.",
+          "tooltip": "(Optional) A date, or a period such as 24h or 7d."
+        },
+        {
+          "name": "query",
+          "title": "Contains",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A text anywhere in the case.",
+          "tooltip": "(Optional) A text anywhere in the case."
+        },
+        {
+          "name": "filter",
+          "title": "More Conditions (FQL)",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above.",
+          "tooltip": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above."
+        },
+        {
+          "name": "sort",
+          "title": "Sort",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Field and direction. Empty: newest first.",
+          "tooltip": "(Optional) Field and direction. Empty: newest first.",
+          "placeholder": "severity|desc"
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 500 at most.",
+          "tooltip": "(Optional) How many to return, 500 at most.",
+          "value": 100
+        },
+        {
+          "name": "offset",
+          "title": "Offset",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to skip, to read the next page.",
+          "tooltip": "(Optional) How many to skip, to read the next page.",
+          "value": 0
+        }
+      ],
+      "output_schema": {
+        "cases": [
+          {
+            "assigned_to": {
+              "display_name": "",
+              "uid": "",
+              "uuid": ""
+            },
+            "cid": "",
+            "created_by": {
+              "display_name": ""
+            },
+            "created_timestamp": "",
+            "description": "",
+            "evidence": {
+              "alerts": [
+                {
+                  "added_timestamp": "",
+                  "display_name": "",
+                  "id": "",
+                  "severity": ""
+                }
+              ],
+              "events": [],
+              "leads": []
+            },
+            "id": "",
+            "name": "",
+            "severity": "",
+            "status": "",
+            "tags": [],
+            "updated_timestamp": "",
+            "version": ""
+          }
+        ],
+        "filter": "",
+        "total": ""
+      }
+    },
+    {
+      "operation": "get_case",
+      "title": "Get Case",
+      "description": "Returns one case with its evidence and comments.",
+      "category": "investigation",
+      "annotation": "get_case",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "case_id",
+          "title": "Case ID",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "ID of the case.",
+          "tooltip": "ID of the case."
+        }
+      ],
+      "output_schema": {
+        "case": {
+          "assigned_to": "",
+          "cid": "",
+          "created_by": {
+            "display_name": ""
+          },
+          "created_timestamp": "",
+          "description": "",
+          "evidence": {
+            "alerts": [
+              {
+                "added_timestamp": "",
+                "display_name": "",
+                "id": "",
+                "severity": ""
+              }
+            ],
+            "events": [],
+            "leads": []
+          },
+          "id": "",
+          "name": "",
+          "severity": "",
+          "status": "",
+          "tags": [],
+          "updated_timestamp": "",
+          "version": ""
+        },
+        "comments": [
+          {
+            "case_id": "",
+            "created_by": {
+              "display_name": ""
+            },
+            "created_timestamp": "",
+            "id": "",
+            "text": "",
+            "text_type": "",
+            "updated_timestamp": ""
+          }
+        ]
+      }
+    },
+    {
+      "operation": "create_case",
+      "title": "Create Case",
+      "description": "Opens a case in Falcon, with alerts as its evidence.",
+      "category": "miscellaneous",
+      "annotation": "create_case",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "name",
+          "title": "Name",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Title of the case.",
+          "tooltip": "Title of the case."
+        },
+        {
+          "name": "description",
+          "title": "Description",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) What it is about.",
+          "tooltip": "(Optional) What it is about."
+        },
+        {
+          "name": "severity",
+          "title": "Severity",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Or a number from 1 to 100.",
+          "tooltip": "Or a number from 1 to 100.",
+          "options": [
+            "Informational",
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+          ],
+          "value": "Medium"
+        },
+        {
+          "name": "status",
+          "title": "Status",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: New.",
+          "tooltip": "(Optional) Empty: New.",
+          "options": [
+            "New",
+            "In Progress",
+            "Reopened",
+            "Closed"
+          ],
+          "value": "New"
+        },
+        {
+          "name": "alert_ids",
+          "title": "Alert IDs",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Composite IDs of alerts to add as evidence, separated by commas, 100 at most.",
+          "tooltip": "(Optional) Composite IDs of alerts to add as evidence, separated by commas, 100 at most."
+        },
+        {
+          "name": "assigned_to",
+          "title": "Assign To",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A Falcon user. Pick one, or enter an email address.",
+          "tooltip": "(Optional) A Falcon user. Pick one, or enter an email address.",
+          "apiOperation": "get_user_options",
+          "placeholder": "j.doe@example.com"
+        },
+        {
+          "name": "tags",
+          "title": "Tags",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Tags, separated by commas.",
+          "tooltip": "(Optional) Tags, separated by commas."
+        }
+      ],
+      "output_schema": {
+        "case": {
+          "assigned_to": {
+            "display_name": "",
+            "uid": "",
+            "uuid": ""
+          },
+          "cid": "",
+          "created_by": {
+            "display_name": ""
+          },
+          "created_timestamp": "",
+          "description": "",
+          "evidence": {
+            "alerts": [
+              {
+                "added_timestamp": "",
+                "display_name": "",
+                "id": "",
+                "severity": ""
+              }
+            ],
+            "events": [],
+            "leads": []
+          },
+          "id": "",
+          "name": "",
+          "severity": "",
+          "status": "",
+          "tags": [],
+          "updated_timestamp": "",
+          "version": ""
+        },
+        "case_id": "",
+        "errors": []
+      }
+    },
+    {
+      "operation": "update_case",
+      "title": "Update Case",
+      "description": "Changes a case, adds alerts or tags, or comments on it. Falcon has no way to delete a case; close it instead.",
+      "category": "miscellaneous",
+      "annotation": "update_case",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "case_id",
+          "title": "Case ID",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "ID of the case.",
+          "tooltip": "ID of the case."
+        },
+        {
+          "name": "status",
+          "title": "Status",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: leave it.",
+          "tooltip": "(Optional) Empty: leave it.",
+          "options": [
+            "New",
+            "In Progress",
+            "Reopened",
+            "Closed"
+          ]
+        },
+        {
+          "name": "severity",
+          "title": "Severity",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: leave it. Or a number from 1 to 100.",
+          "tooltip": "(Optional) Empty: leave it. Or a number from 1 to 100.",
+          "options": [
+            "Informational",
+            "Low",
+            "Medium",
+            "High",
+            "Critical"
+          ]
+        },
+        {
+          "name": "comment",
+          "title": "Comment",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Added to the case.",
+          "tooltip": "(Optional) Added to the case."
+        },
+        {
+          "name": "alert_ids",
+          "title": "Add Alerts",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Composite IDs of alerts to add as evidence, separated by commas.",
+          "tooltip": "(Optional) Composite IDs of alerts to add as evidence, separated by commas."
+        },
+        {
+          "name": "assigned_to",
+          "title": "Assign To",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A Falcon user. Pick one, or enter an email address.",
+          "tooltip": "(Optional) A Falcon user. Pick one, or enter an email address.",
+          "apiOperation": "get_user_options",
+          "placeholder": "j.doe@example.com"
+        },
+        {
+          "name": "unassign",
+          "title": "Unassign",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "Take the owner away.",
+          "tooltip": "Take the owner away.",
+          "value": false
+        },
+        {
+          "name": "add_tags",
+          "title": "Add Tags",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Tags, separated by commas.",
+          "tooltip": "(Optional) Tags, separated by commas."
+        },
+        {
+          "name": "remove_tags",
+          "title": "Remove Tags",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Tags, separated by commas.",
+          "tooltip": "(Optional) Tags, separated by commas."
+        },
+        {
+          "name": "name",
+          "title": "New Name",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: leave it.",
+          "tooltip": "(Optional) Empty: leave it."
+        },
+        {
+          "name": "description",
+          "title": "New Description",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Empty: leave it.",
+          "tooltip": "(Optional) Empty: leave it."
+        }
+      ],
+      "output_schema": {
+        "case": {
+          "assigned_to": "",
+          "cid": "",
+          "created_by": {
+            "display_name": ""
+          },
+          "created_timestamp": "",
+          "description": "",
+          "evidence": {
+            "alerts": [
+              {
+                "added_timestamp": "",
+                "display_name": "",
+                "id": "",
+                "severity": ""
+              }
+            ],
+            "events": [],
+            "leads": []
+          },
+          "id": "",
+          "name": "",
+          "severity": "",
+          "status": "",
+          "tags": [],
+          "updated_timestamp": "",
+          "version": ""
+        },
+        "case_id": "",
+        "changes": []
+      }
+    },
+    {
+      "operation": "search_events",
+      "title": "Search Events",
+      "description": "Runs a query in CrowdStrike Query Language over the raw events (Advanced Event Search, Next-Gen SIEM) and waits for the result.",
+      "category": "investigation",
+      "annotation": "search_events",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "query",
+          "title": "Query",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "The query, as in Advanced Event Search.",
+          "tooltip": "The query, as in Advanced Event Search.",
+          "placeholder": "#event_simpleName=ProcessRollup2 ComputerName=\"wks-0142\" | head(50)"
+        },
+        {
+          "name": "view",
+          "title": "Search In",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Or the name of another view or repository.",
+          "tooltip": "Or the name of another view or repository.",
+          "options": [
+            "All",
+            "Falcon",
+            "Third Party",
+            "IT Automation",
+            "Forensics"
+          ],
+          "value": "All"
+        },
+        {
+          "name": "start",
+          "title": "Start",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A date, or a period such as 24h or 7d. Empty: 1d.",
+          "tooltip": "(Optional) A date, or a period such as 24h or 7d. Empty: 1d.",
+          "placeholder": "1d"
+        },
+        {
+          "name": "end",
+          "title": "End",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A date, a period or now. Empty: now.",
+          "tooltip": "(Optional) A date, a period or now. Empty: now.",
+          "placeholder": "now"
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 10000 at most.",
+          "tooltip": "(Optional) How many to return, 10000 at most.",
+          "value": 200
+        },
+        {
+          "name": "wait_seconds",
+          "title": "Wait (Seconds)",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How long the search may take. After that it is stopped, and what it found so far is returned.",
+          "tooltip": "(Optional) How long the search may take. After that it is stopped, and what it found so far is returned.",
+          "value": 120
+        }
+      ],
+      "output_schema": {
+        "complete": "",
+        "events": [
+          {
+            "#event_simpleName": "",
+            "#repo": "",
+            "@id": "",
+            "@timestamp": "",
+            "CommandLine": "",
+            "ComputerName": "",
+            "FileName": "",
+            "ImageFileName": "",
+            "SHA256HashData": "",
+            "TargetProcessId": "",
+            "aid": "",
+            "cid": "",
+            "event_platform": ""
+          }
+        ],
+        "matched": "",
+        "more": "",
+        "returned": ""
+      }
+    },
+    {
+      "operation": "list_users",
+      "title": "List Users",
+      "description": "Returns the users of this Falcon.",
+      "category": "investigation",
+      "annotation": "list_users",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "email",
+          "title": "Email",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Exactly this address.",
+          "tooltip": "(Optional) Exactly this address."
+        },
+        {
+          "name": "filter",
+          "title": "More Conditions (FQL)",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above.",
+          "tooltip": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above."
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 500 at most.",
+          "tooltip": "(Optional) How many to return, 500 at most.",
+          "value": 100
+        },
+        {
+          "name": "offset",
+          "title": "Offset",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to skip, to read the next page.",
+          "tooltip": "(Optional) How many to skip, to read the next page.",
+          "value": 0
+        }
+      ],
+      "output_schema": {
+        "total": "",
+        "users": [
+          {
+            "cid": "",
+            "factors": [],
+            "first_name": "",
+            "last_name": "",
+            "status": "",
+            "uid": "",
+            "uuid": ""
+          }
+        ]
+      }
+    },
+    {
+      "operation": "call_api",
+      "title": "Call Any Falcon API",
+      "description": "Makes a call to the Falcon API that has no operation of its own.",
+      "category": "miscellaneous",
+      "annotation": "call_api",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "method",
+          "title": "Method",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "As in the API reference.",
+          "tooltip": "As in the API reference.",
+          "options": [
+            "GET",
+            "POST",
+            "PATCH",
+            "PUT",
+            "DELETE"
+          ],
+          "value": "GET"
+        },
+        {
+          "name": "path",
+          "title": "Path",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "What follows the server name.",
+          "tooltip": "What follows the server name.",
+          "placeholder": "/devices/queries/devices/v1"
+        },
+        {
+          "name": "query",
+          "title": "Query",
+          "type": "json",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Query parameters as a JSON object.",
+          "tooltip": "(Optional) Query parameters as a JSON object."
+        },
+        {
+          "name": "body",
+          "title": "Body",
+          "type": "json",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Body as JSON.",
+          "tooltip": "(Optional) Body as JSON."
+        }
+      ],
+      "output_schema": {
+        "errors": [],
+        "meta": {
+          "pagination": {
+            "limit": "",
+            "offset": "",
+            "total": ""
+          },
+          "powered_by": "",
+          "query_time": "",
+          "trace_id": ""
+        },
+        "resources": []
+      }
+    },
+    {
+      "operation": "get_user_options",
+      "title": "Get User Options",
+      "description": "Fills the user lists.",
+      "category": "investigation",
+      "annotation": "get_user_options",
+      "enabled": true,
+      "visible": false,
+      "parameters": [],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_host_group_options",
+      "title": "Get Host Group Options",
+      "description": "Fills the host group lists.",
+      "category": "investigation",
+      "annotation": "get_host_group_options",
+      "enabled": true,
+      "visible": false,
+      "parameters": [],
+      "output_schema": {}
+    }
+  ],
+  "ingestion_supported": true,
+  "ingestion_modes": [
+    "scheduled"
+  ],
+  "ingestion_preferences": {
+    "modules": [
+      "alerts"
+    ],
+    "launch_name": "Configure CrowdStrike Falcon Alert Ingestion"
+  }
+}

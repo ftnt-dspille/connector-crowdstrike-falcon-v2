@@ -1,0 +1,86 @@
+# CrowdStrike Falcon v2 for FortiSOAR
+
+Version 1.0.3. 35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search,
+scheduled ingestion of alerts, and 12 use-case playbooks. Written from scratch on CrowdStrike's public API reference. It installs beside the
+CrowdStrike Falcon connector that ships with FortiSOAR.
+
+**Status.** Every operation is tested against a mock of the Falcon API that keeps its state. Every playbook and the ingestion ran on a
+FortiSOAR against that mock, each with a working case and a refused one. Nothing has run against a real Falcon tenant yet;
+[docs/research.md](docs/research.md) lists what to check there.
+
+## What it covers
+
+- **Cases**, the API that replaced Falcon's incidents, with evidence, comments and tags.
+- **Hosts by name.** Every host field takes hostnames, IP addresses or host IDs.
+- **Real time response** in one step: it opens a session, sends the command with the lowest permission level that has it, reads the whole output and closes the session.
+- **Containment** that can wait until it is done, and reports the state before and after.
+- **Event search** with queries in CrowdStrike Query Language.
+- **Clear refusals.** An error names the scope that the API client lacks.
+
+## Set up
+
+1. **Create an API client.** In the Falcon console, open *Support and resources*, *API clients and keys*, and choose *Create API client*. Your user
+   needs the role Falcon Administrator.
+2. **Tick the scopes.** To read alerts and hosts and to run the ingestion, *Alerts: Read* and *Hosts: Read* are enough.
+   [docs/permissions.md](docs/permissions.md) has the scopes of every operation, [docs/use-cases.md](docs/use-cases.md) those of every playbook.
+3. **Copy what the console shows next.** The secret is shown only this once.
+
+   | In the Falcon console | Field in FortiSOAR |
+   |---|---|
+   | Base URL | **Cloud**. Pick the same address. For a proxy or a mock server pick *Custom URL* and fill in **Base URL** |
+   | Client ID | **Client ID** |
+   | Secret | **Client Secret** |
+
+4. **Member CID** stays empty, unless your account is the parent in Falcon Flight Control and this configuration is for one child: enter the CID of the child.
+5. **Verify SSL** stays on. Clear it only for a mock server you know.
+6. Save. The health check signs in and reads one alert or host. FortiSOAR must reach the Base URL on port 443. If the API client has an IP allowlist, add
+   the address FortiSOAR goes out with.
+7. **Real time response** also needs the setting *Real Time Response* in the response policy of the host, and *Custom Scripts* for scripts.
+
+## Ingest alerts
+
+Open the connector and choose *Configure CrowdStrike Falcon Alert Ingestion*. Choose the severity, check the preview and set a schedule. Each Falcon alert
+becomes one FortiSOAR alert, found again by its composite ID. An alert that is closed in Falcon starts
+as closed. A later run never changes the status that an analyst has set. A run that finds more
+alerts than *Maximum Records Per Run* fails and says so, instead of leaving some out.
+
+## Example: isolate a host
+
+Run the sample playbook *Contain: Isolate a Host* and enter `wks-0142`. It shows who used the host last and asks. After a yes it contains the host, waits, and
+writes for example: "wks-0142 now has the status contained. Reason: malware confirmed". In a playbook of your own, use the operation Contain Hosts with
+
+```yaml
+hosts: wks-0142, 192.0.2.21
+wait_seconds: 60
+```
+
+`vars.steps.<step>.data.finished` is false when a host is offline. Falcon contains it when it is back.
+
+## Good to know
+
+- **Hosts by name.** When a name or address fits more than one host, the operation stops and lists the IDs. It never picks one.
+- **Dates** take a date, epoch seconds, or a period such as `24h` or `7d`.
+- **More Conditions (FQL)** adds to the other fields. A filter with `,` (or) is put in brackets for you.
+- **Blocking** works for hashes only. CrowdStrike can detect domains and addresses, not block them.
+- **Files from hosts** arrive as a 7z archive with the password `infected`.
+- **Limits.** After "too many requests" the connector waits as long as CrowdStrike asks, up to a minute, and tries again.
+
+## Trouble
+
+| What you see | Why |
+|---|---|
+| "CrowdStrike refused the sign-in" | wrong ID or secret, or the cloud is not the one in *Base URL* |
+| "The API client lacks a scope: ..." | edit the API client and tick that scope. A new token is needed: wait half an hour, or save the configuration with a new secret |
+| "The host is offline" | turn on *Queue if Offline* and read the output later with Get Command Result |
+| "... or more hosts have the name" | use one of the IDs in the message |
+
+## Build and test
+
+```bash
+python3 scripts/build_info.py        # info.json and docs/permissions.md
+python scripts/build_playbooks.py    # playbooks.json, in a Python that has fsr-playbooks
+python scripts/build_use_cases.py    # docs/use-cases.md
+MOCKPACK_CROWDSTRIKE_PACK=<mockpack>/packs/crowdstrike-falcon pytest
+```
+
+`FALCON_SCHEMAS=scripts/output_schemas.json` in front of pytest writes the output schemas again.

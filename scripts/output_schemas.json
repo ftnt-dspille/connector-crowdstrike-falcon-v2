@@ -1,0 +1,1258 @@
+{
+ "call_api": {
+  "errors": [],
+  "meta": {
+   "pagination": {
+    "limit": "",
+    "offset": "",
+    "total": ""
+   },
+   "powered_by": "",
+   "query_time": "",
+   "trace_id": ""
+  },
+  "resources": []
+ },
+ "close_session": {
+  "closed": "",
+  "session_id": ""
+ },
+ "contain_hosts": {
+  "finished": "",
+  "hosts": [
+   {
+    "device_id": "",
+    "hostname": "",
+    "status": "",
+    "status_before": ""
+   }
+  ],
+  "requested": ""
+ },
+ "create_case": {
+  "case": {
+   "assigned_to": {
+    "display_name": "",
+    "uid": "",
+    "uuid": ""
+   },
+   "cid": "",
+   "created_by": {
+    "display_name": ""
+   },
+   "created_timestamp": "",
+   "description": "",
+   "evidence": {
+    "alerts": [
+     {
+      "added_timestamp": "",
+      "display_name": "",
+      "id": "",
+      "severity": ""
+     }
+    ],
+    "events": [],
+    "leads": []
+   },
+   "id": "",
+   "name": "",
+   "severity": "",
+   "status": "",
+   "tags": [],
+   "updated_timestamp": "",
+   "version": ""
+  },
+  "case_id": "",
+  "errors": []
+ },
+ "create_indicators": {
+  "created": "",
+  "errors": [],
+  "indicators": [
+   {
+    "action": "",
+    "applied_globally": "",
+    "created_by": "",
+    "created_on": "",
+    "deleted": "",
+    "description": "",
+    "expiration": "",
+    "expired": "",
+    "from_parent": "",
+    "id": "",
+    "modified_by": "",
+    "modified_on": "",
+    "platforms": [],
+    "severity": "",
+    "source": "",
+    "tags": [],
+    "type": "",
+    "value": ""
+   }
+  ]
+ },
+ "delete_indicators": {
+  "deleted": "",
+  "errors": [],
+  "indicator_ids": []
+ },
+ "fetch_alerts": {
+  "alerts": [
+   {
+    "cmdline": "",
+    "composite_id": "",
+    "created_epoch": "",
+    "created_timestamp": "",
+    "description": "",
+    "display_name": "",
+    "falcon_host_link": "",
+    "filename": "",
+    "filepath": "",
+    "host_external_ip": "",
+    "host_id": "",
+    "host_ip": "",
+    "host_mac": "",
+    "host_platform": "",
+    "hostname": "",
+    "md5": "",
+    "objective": "",
+    "product": "",
+    "raw": {
+     "agent_id": "",
+     "aggregate_id": "",
+     "assigned_to_name": "",
+     "assigned_to_uid": "",
+     "assigned_to_uuid": "",
+     "cid": "",
+     "cmdline": "",
+     "comments": [],
+     "composite_id": "",
+     "confidence": "",
+     "crawled_timestamp": "",
+     "created_timestamp": "",
+     "data_domains": [],
+     "description": "",
+     "device": {
+      "agent_version": "",
+      "cid": "",
+      "device_id": "",
+      "external_ip": "",
+      "groups": [],
+      "hostname": "",
+      "local_ip": "",
+      "mac_address": "",
+      "machine_domain": "",
+      "os_version": "",
+      "platform_name": "",
+      "product_type_desc": "",
+      "status": "",
+      "tags": []
+     },
+     "display_name": "",
+     "email_sent": "",
+     "external": "",
+     "filename": "",
+     "filepath": "",
+     "id": "",
+     "ioc_description": "",
+     "ioc_source": "",
+     "ioc_type": "",
+     "ioc_value": "",
+     "local_process_id": "",
+     "name": "",
+     "objective": "",
+     "pattern_disposition_description": "",
+     "pattern_disposition_details": {
+      "detect": "",
+      "process_blocked": "",
+      "quarantine_file": ""
+     },
+     "pattern_id": "",
+     "platform": "",
+     "process_id": "",
+     "process_start_time": "",
+     "product": "",
+     "scenario": "",
+     "seconds_to_resolved": "",
+     "seconds_to_triaged": "",
+     "severity": "",
+     "severity_name": "",
+     "sha256": "",
+     "show_in_ui": "",
+     "source_products": [],
+     "source_vendors": [],
+     "status": "",
+     "tactic": "",
+     "tactic_id": "",
+     "tags": [],
+     "technique": "",
+     "technique_id": "",
+     "timestamp": "",
+     "type": "",
+     "updated_timestamp": "",
+     "user_name": ""
+    },
+    "scenario": "",
+    "seen_epoch": "",
+    "severity": "",
+    "severity_name": "",
+    "sha256": "",
+    "status": "",
+    "tactic": "",
+    "tactic_id": "",
+    "technique": "",
+    "technique_id": "",
+    "type": "",
+    "updated_timestamp": "",
+    "user_name": ""
+   }
+  ],
+  "count": "",
+  "filter": "",
+  "more": ""
+ },
+ "find_hosts_by_indicator": {
+  "host_count": "",
+  "host_ids": [],
+  "hosts": [
+   {
+    "agent_version": "",
+    "cid": "",
+    "connection_ip": "",
+    "device_id": "",
+    "device_policies": {
+     "device_control": {
+      "applied": "",
+      "applied_date": "",
+      "assigned_date": "",
+      "policy_id": "",
+      "policy_type": "",
+      "settings_hash": ""
+     },
+     "firewall": {
+      "applied": "",
+      "applied_date": "",
+      "assigned_date": "",
+      "policy_id": "",
+      "policy_type": "",
+      "settings_hash": ""
+     },
+     "prevention": {
+      "applied": "",
+      "applied_date": "",
+      "assigned_date": "",
+      "policy_id": "",
+      "policy_type": "",
+      "settings_hash": ""
+     },
+     "remote_response": {
+      "applied": "",
+      "applied_date": "",
+      "assigned_date": "",
+      "policy_id": "",
+      "policy_type": "",
+      "settings_hash": ""
+     },
+     "sensor_update": {
+      "applied": "",
+      "applied_date": "",
+      "assigned_date": "",
+      "policy_id": "",
+      "policy_type": "",
+      "settings_hash": ""
+     }
+    },
+    "external_ip": "",
+    "filesystem_containment_status": "",
+    "first_seen": "",
+    "groups": [],
+    "hostname": "",
+    "last_login_timestamp": "",
+    "last_login_user": "",
+    "last_reboot": "",
+    "last_seen": "",
+    "local_ip": "",
+    "mac_address": "",
+    "machine_domain": "",
+    "modified_timestamp": "",
+    "os_build": "",
+    "os_product_name": "",
+    "os_version": "",
+    "platform_id": "",
+    "platform_name": "",
+    "policies": [
+     {
+      "applied": "",
+      "applied_date": "",
+      "assigned_date": "",
+      "policy_id": "",
+      "policy_type": "",
+      "settings_hash": ""
+     }
+    ],
+    "product_type": "",
+    "product_type_desc": "",
+    "provision_status": "",
+    "reduced_functionality_mode": "",
+    "rtr_state": "",
+    "serial_number": "",
+    "status": "",
+    "system_manufacturer": "",
+    "system_product_name": "",
+    "tags": []
+   }
+  ],
+  "type": "",
+  "value": ""
+ },
+ "get_alerts": {
+  "alerts": [
+   {
+    "agent_id": "",
+    "aggregate_id": "",
+    "assigned_to_name": "",
+    "assigned_to_uid": "",
+    "assigned_to_uuid": "",
+    "cid": "",
+    "cmdline": "",
+    "comments": [],
+    "composite_id": "",
+    "confidence": "",
+    "crawled_timestamp": "",
+    "created_timestamp": "",
+    "data_domains": [],
+    "description": "",
+    "device": {
+     "agent_version": "",
+     "cid": "",
+     "device_id": "",
+     "external_ip": "",
+     "groups": [],
+     "hostname": "",
+     "local_ip": "",
+     "mac_address": "",
+     "machine_domain": "",
+     "os_version": "",
+     "platform_name": "",
+     "product_type_desc": "",
+     "status": "",
+     "tags": []
+    },
+    "display_name": "",
+    "email_sent": "",
+    "external": "",
+    "filename": "",
+    "filepath": "",
+    "id": "",
+    "ioc_description": "",
+    "ioc_source": "",
+    "ioc_type": "",
+    "ioc_value": "",
+    "local_process_id": "",
+    "name": "",
+    "objective": "",
+    "parent_details": {
+     "cmdline": "",
+     "filename": "",
+     "filepath": "",
+     "local_process_id": "",
+     "process_id": "",
+     "sha256": "",
+     "timestamp": "",
+     "user_name": ""
+    },
+    "pattern_disposition_description": "",
+    "pattern_disposition_details": {
+     "detect": "",
+     "process_blocked": "",
+     "quarantine_file": ""
+    },
+    "pattern_id": "",
+    "platform": "",
+    "process_id": "",
+    "process_start_time": "",
+    "product": "",
+    "scenario": "",
+    "seconds_to_resolved": "",
+    "seconds_to_triaged": "",
+    "severity": "",
+    "severity_name": "",
+    "sha256": "",
+    "show_in_ui": "",
+    "source_products": [],
+    "source_vendors": [],
+    "status": "",
+    "tactic": "",
+    "tactic_id": "",
+    "tags": [],
+    "technique": "",
+    "technique_id": "",
+    "timestamp": "",
+    "type": "",
+    "updated_timestamp": "",
+    "user_name": ""
+   }
+  ],
+  "errors": [
+   {
+    "code": "",
+    "id": "",
+    "message": ""
+   }
+  ],
+  "total": ""
+ },
+ "get_case": {
+  "case": {
+   "assigned_to": "",
+   "cid": "",
+   "created_by": {
+    "display_name": ""
+   },
+   "created_timestamp": "",
+   "description": "",
+   "evidence": {
+    "alerts": [
+     {
+      "added_timestamp": "",
+      "display_name": "",
+      "id": "",
+      "severity": ""
+     }
+    ],
+    "events": [],
+    "leads": []
+   },
+   "id": "",
+   "name": "",
+   "severity": "",
+   "status": "",
+   "tags": [],
+   "updated_timestamp": "",
+   "version": ""
+  },
+  "comments": [
+   {
+    "case_id": "",
+    "created_by": {
+     "display_name": ""
+    },
+    "created_timestamp": "",
+    "id": "",
+    "text": "",
+    "text_type": "",
+    "updated_timestamp": ""
+   }
+  ]
+ },
+ "get_command_result": {
+  "cloud_request_id": "",
+  "complete": "",
+  "level": "",
+  "session_closed": "",
+  "stderr": "",
+  "stdout": "",
+  "succeeded": ""
+ },
+ "get_file": {
+  "archive_name": "",
+  "archive_password": "",
+  "attachment": {
+   "@id": "",
+   "name": ""
+  },
+  "host_id": "",
+  "path": "",
+  "session_closed": "",
+  "sha256": "",
+  "size": ""
+ },
+ "get_host": {
+  "host": {
+   "agent_version": "",
+   "cid": "",
+   "connection_ip": "",
+   "device_id": "",
+   "device_policies": {
+    "device_control": {
+     "applied": "",
+     "applied_date": "",
+     "assigned_date": "",
+     "policy_id": "",
+     "policy_type": "",
+     "settings_hash": ""
+    },
+    "firewall": {
+     "applied": "",
+     "applied_date": "",
+     "assigned_date": "",
+     "policy_id": "",
+     "policy_type": "",
+     "settings_hash": ""
+    },
+    "prevention": {
+     "applied": "",
+     "applied_date": "",
+     "assigned_date": "",
+     "policy_id": "",
+     "policy_type": "",
+     "settings_hash": ""
+    },
+    "remote_response": {
+     "applied": "",
+     "applied_date": "",
+     "assigned_date": "",
+     "policy_id": "",
+     "policy_type": "",
+     "settings_hash": ""
+    },
+    "sensor_update": {
+     "applied": "",
+     "applied_date": "",
+     "assigned_date": "",
+     "policy_id": "",
+     "policy_type": "",
+     "settings_hash": ""
+    }
+   },
+   "external_ip": "",
+   "filesystem_containment_status": "",
+   "first_seen": "",
+   "groups": [],
+   "hostname": "",
+   "last_login_timestamp": "",
+   "last_login_user": "",
+   "last_reboot": "",
+   "last_seen": "",
+   "local_ip": "",
+   "mac_address": "",
+   "machine_domain": "",
+   "modified_timestamp": "",
+   "os_build": "",
+   "os_product_name": "",
+   "os_version": "",
+   "platform_id": "",
+   "platform_name": "",
+   "policies": [
+    {
+     "applied": "",
+     "applied_date": "",
+     "assigned_date": "",
+     "policy_id": "",
+     "policy_type": "",
+     "settings_hash": ""
+    }
+   ],
+   "product_type": "",
+   "product_type_desc": "",
+   "provision_status": "",
+   "reduced_functionality_mode": "",
+   "rtr_state": "",
+   "serial_number": "",
+   "status": "",
+   "system_manufacturer": "",
+   "system_product_name": "",
+   "tags": []
+  },
+  "online_state": ""
+ },
+ "get_host_history": {
+  "errors": [],
+  "hosts": [
+   {
+    "device_id": "",
+    "history": [
+     {
+      "ip_address": "",
+      "mac_address": "",
+      "timestamp": ""
+     }
+    ]
+   }
+  ],
+  "kind": ""
+ },
+ "get_processes": {
+  "errors": [],
+  "processes": [
+   {
+    "command_line": "",
+    "device_id": "",
+    "file_name": "",
+    "process_id": "",
+    "process_id_local": "",
+    "start_timestamp": "",
+    "start_timestamp_raw": "",
+    "stop_timestamp": "",
+    "stop_timestamp_raw": ""
+   }
+  ],
+  "total": ""
+ },
+ "get_scan": {
+  "finished": "",
+  "scan": {
+   "cid": "",
+   "cloud_ml_level_detection": "",
+   "cloud_ml_level_prevention": "",
+   "completed_host_count": "",
+   "cpu_priority": "",
+   "created_by": "",
+   "created_on": "",
+   "description": "",
+   "endpoint_notification": "",
+   "filecount": {
+    "malicious": "",
+    "quarantined": "",
+    "scanned": "",
+    "skipped": "",
+    "traversed": ""
+   },
+   "host_groups": [],
+   "hosts": [],
+   "id": "",
+   "initiated_from": "",
+   "last_updated": "",
+   "max_duration": "",
+   "metadata": [
+    {
+     "completed_on": "",
+     "filecount": {
+      "malicious": "",
+      "quarantined": "",
+      "scanned": "",
+      "skipped": "",
+      "traversed": ""
+     },
+     "host_id": "",
+     "host_name": "",
+     "host_scan_id": "",
+     "last_updated": "",
+     "scan_host_metadata_id": "",
+     "started_on": "",
+     "status": ""
+    }
+   ],
+   "missing_host_count": "",
+   "pause_duration": "",
+   "profile_id": "",
+   "quarantine": "",
+   "scan_completed_on": "",
+   "scan_inclusions": [],
+   "scan_started_on": "",
+   "sensor_ml_level_detection": "",
+   "sensor_ml_level_prevention": "",
+   "started_host_count": "",
+   "status": "",
+   "targeted_host_count": ""
+  },
+  "scan_id": "",
+  "status": ""
+ },
+ "lift_containment": {
+  "finished": "",
+  "hosts": [
+   {
+    "device_id": "",
+    "hostname": "",
+    "status": "",
+    "status_before": ""
+   }
+  ],
+  "requested": ""
+ },
+ "list_host_groups": {
+  "host_groups": [
+   {
+    "assignment_rule": "",
+    "created_by": "",
+    "created_timestamp": "",
+    "description": "",
+    "group_type": "",
+    "id": "",
+    "modified_by": "",
+    "modified_timestamp": "",
+    "name": ""
+   }
+  ],
+  "total": ""
+ },
+ "list_response_files": {
+  "files": [
+   {
+    "comments_for_audit_log": "",
+    "content": "",
+    "created_by": "",
+    "created_by_uuid": "",
+    "created_timestamp": "",
+    "description": "",
+    "file_type": "",
+    "id": "",
+    "modified_by": "",
+    "modified_timestamp": "",
+    "name": "",
+    "permission_type": "",
+    "platform": [],
+    "run_attempt_count": "",
+    "run_success_count": "",
+    "sha256": "",
+    "size": "",
+    "write_access": ""
+   }
+  ],
+  "kind": "",
+  "total": ""
+ },
+ "list_users": {
+  "total": "",
+  "users": [
+   {
+    "cid": "",
+    "factors": [],
+    "first_name": "",
+    "last_name": "",
+    "status": "",
+    "uid": "",
+    "uuid": ""
+   }
+  ]
+ },
+ "run_command": {
+  "cloud_request_id": "",
+  "command": "",
+  "complete": "",
+  "host_id": "",
+  "level": "",
+  "queued": "",
+  "session_closed": "",
+  "session_id": "",
+  "stderr": "",
+  "stdout": "",
+  "succeeded": ""
+ },
+ "search_alerts": {
+  "alerts": [
+   {
+    "agent_id": "",
+    "aggregate_id": "",
+    "assigned_to_name": "",
+    "assigned_to_uid": "",
+    "assigned_to_uuid": "",
+    "cid": "",
+    "cmdline": "",
+    "comments": [
+     {
+      "timestamp": "",
+      "value": ""
+     }
+    ],
+    "composite_id": "",
+    "confidence": "",
+    "crawled_timestamp": "",
+    "created_timestamp": "",
+    "data_domains": [],
+    "description": "",
+    "device": {
+     "agent_version": "",
+     "cid": "",
+     "device_id": "",
+     "external_ip": "",
+     "groups": [],
+     "hostname": "",
+     "local_ip": "",
+     "mac_address": "",
+     "machine_domain": "",
+     "os_version": "",
+     "platform_name": "",
+     "product_type_desc": "",
+     "status": "",
+     "tags": []
+    },
+    "display_name": "",
+    "email_sent": "",
+    "external": "",
+    "filename": "",
+    "filepath": "",
+    "id": "",
+    "ioc_description": "",
+    "ioc_source": "",
+    "ioc_type": "",
+    "ioc_value": "",
+    "local_process_id": "",
+    "name": "",
+    "objective": "",
+    "parent_details": {
+     "cmdline": "",
+     "filename": "",
+     "filepath": "",
+     "local_process_id": "",
+     "process_id": "",
+     "sha256": "",
+     "timestamp": "",
+     "user_name": ""
+    },
+    "pattern_disposition_description": "",
+    "pattern_disposition_details": {
+     "detect": "",
+     "process_blocked": "",
+     "quarantine_file": ""
+    },
+    "pattern_id": "",
+    "platform": "",
+    "process_id": "",
+    "process_start_time": "",
+    "product": "",
+    "scenario": "",
+    "seconds_to_resolved": "",
+    "seconds_to_triaged": "",
+    "severity": "",
+    "severity_name": "",
+    "sha256": "",
+    "show_in_ui": "",
+    "source_products": [],
+    "source_vendors": [],
+    "status": "",
+    "tactic": "",
+    "tactic_id": "",
+    "tags": [],
+    "technique": "",
+    "technique_id": "",
+    "timestamp": "",
+    "type": "",
+    "updated_timestamp": "",
+    "user_name": ""
+   }
+  ],
+  "errors": [],
+  "filter": "",
+  "total": ""
+ },
+ "search_cases": {
+  "cases": [
+   {
+    "assigned_to": {
+     "display_name": "",
+     "uid": "",
+     "uuid": ""
+    },
+    "cid": "",
+    "created_by": {
+     "display_name": ""
+    },
+    "created_timestamp": "",
+    "description": "",
+    "evidence": {
+     "alerts": [
+      {
+       "added_timestamp": "",
+       "display_name": "",
+       "id": "",
+       "severity": ""
+      }
+     ],
+     "events": [],
+     "leads": []
+    },
+    "id": "",
+    "name": "",
+    "severity": "",
+    "status": "",
+    "tags": [],
+    "updated_timestamp": "",
+    "version": ""
+   }
+  ],
+  "filter": "",
+  "total": ""
+ },
+ "search_events": {
+  "complete": "",
+  "events": [
+   {
+    "#event_simpleName": "",
+    "#repo": "",
+    "@id": "",
+    "@timestamp": "",
+    "CommandLine": "",
+    "ComputerName": "",
+    "FileName": "",
+    "ImageFileName": "",
+    "SHA256HashData": "",
+    "TargetProcessId": "",
+    "aid": "",
+    "cid": "",
+    "event_platform": ""
+   }
+  ],
+  "matched": "",
+  "more": "",
+  "returned": ""
+ },
+ "search_hosts": {
+  "filter": "",
+  "hosts": [
+   {
+    "agent_version": "",
+    "cid": "",
+    "connection_ip": "",
+    "device_id": "",
+    "device_policies": {
+     "device_control": {
+      "applied": "",
+      "applied_date": "",
+      "assigned_date": "",
+      "policy_id": "",
+      "policy_type": "",
+      "settings_hash": ""
+     },
+     "firewall": {
+      "applied": "",
+      "applied_date": "",
+      "assigned_date": "",
+      "policy_id": "",
+      "policy_type": "",
+      "settings_hash": ""
+     },
+     "prevention": {
+      "applied": "",
+      "applied_date": "",
+      "assigned_date": "",
+      "policy_id": "",
+      "policy_type": "",
+      "settings_hash": ""
+     },
+     "remote_response": {
+      "applied": "",
+      "applied_date": "",
+      "assigned_date": "",
+      "policy_id": "",
+      "policy_type": "",
+      "settings_hash": ""
+     },
+     "sensor_update": {
+      "applied": "",
+      "applied_date": "",
+      "assigned_date": "",
+      "policy_id": "",
+      "policy_type": "",
+      "settings_hash": ""
+     }
+    },
+    "external_ip": "",
+    "filesystem_containment_status": "",
+    "first_seen": "",
+    "groups": [],
+    "hostname": "",
+    "last_login_timestamp": "",
+    "last_login_user": "",
+    "last_reboot": "",
+    "last_seen": "",
+    "local_ip": "",
+    "mac_address": "",
+    "machine_domain": "",
+    "modified_timestamp": "",
+    "os_build": "",
+    "os_product_name": "",
+    "os_version": "",
+    "platform_id": "",
+    "platform_name": "",
+    "policies": [
+     {
+      "applied": "",
+      "applied_date": "",
+      "assigned_date": "",
+      "policy_id": "",
+      "policy_type": "",
+      "settings_hash": ""
+     }
+    ],
+    "product_type": "",
+    "product_type_desc": "",
+    "provision_status": "",
+    "reduced_functionality_mode": "",
+    "rtr_state": "",
+    "serial_number": "",
+    "status": "",
+    "system_manufacturer": "",
+    "system_product_name": "",
+    "tags": []
+   }
+  ],
+  "next": "",
+  "total": ""
+ },
+ "search_indicators": {
+  "filter": "",
+  "indicators": [
+   {
+    "action": "",
+    "applied_globally": "",
+    "created_by": "",
+    "created_on": "",
+    "deleted": "",
+    "description": "",
+    "expiration": "",
+    "from_parent": "",
+    "host_groups": [],
+    "id": "",
+    "metadata": {
+     "filename": ""
+    },
+    "mobile_action": "",
+    "modified_by": "",
+    "modified_on": "",
+    "platforms": [],
+    "severity": "",
+    "source": "",
+    "tags": [],
+    "type": "",
+    "value": ""
+   }
+  ],
+  "total": ""
+ },
+ "search_quarantined_files": {
+  "files": [
+   {
+    "aid": "",
+    "alert_ids": [],
+    "cid": "",
+    "date_created": "",
+    "date_updated": "",
+    "detect_ids": [],
+    "hostname": "",
+    "id": "",
+    "paths": [
+     {
+      "filename": "",
+      "path": "",
+      "state": ""
+     }
+    ],
+    "sha256": "",
+    "state": "",
+    "username": ""
+   }
+  ],
+  "filter": "",
+  "total": ""
+ },
+ "search_vulnerabilities": {
+  "filter": "",
+  "next": "",
+  "total": "",
+  "vulnerabilities": [
+   {
+    "aid": "",
+    "apps": [
+     {
+      "product_name_normalized": "",
+      "product_name_version": "",
+      "remediation": {
+       "ids": []
+      },
+      "sub_status": "",
+      "vendor_normalized": ""
+     }
+    ],
+    "cid": "",
+    "closed_timestamp": "",
+    "confidence": "",
+    "created_timestamp": "",
+    "cve": {
+     "base_score": "",
+     "cisa_info": {
+      "is_cisa_kev": ""
+     },
+     "description": "",
+     "exploit_status": "",
+     "exprt_rating": "",
+     "id": "",
+     "published_date": "",
+     "severity": "",
+     "types": [],
+     "vector": ""
+    },
+    "data_providers": [
+     {
+      "provider": ""
+     }
+    ],
+    "host_info": {
+     "asset_criticality": "",
+     "groups": [
+      {
+       "id": "",
+       "name": ""
+      }
+     ],
+     "hostname": "",
+     "internet_exposure": "",
+     "local_ip": "",
+     "machine_domain": "",
+     "managed_by": "",
+     "os_build": "",
+     "os_version": "",
+     "ou": "",
+     "platform": "",
+     "product_type_desc": "",
+     "site_name": "",
+     "system_manufacturer": "",
+     "tags": []
+    },
+    "id": "",
+    "remediation": {
+     "entities": [
+      {
+       "action": "",
+       "id": "",
+       "link": "",
+       "reference": "",
+       "title": "",
+       "vendor_url": ""
+      }
+     ],
+     "ids": []
+    },
+    "status": "",
+    "suppression_info": {
+     "is_suppressed": ""
+    },
+    "updated_timestamp": "",
+    "vulnerability_id": ""
+   }
+  ]
+ },
+ "start_scan": {
+  "scan": {
+   "cid": "",
+   "cloud_ml_level_detection": "",
+   "cloud_ml_level_prevention": "",
+   "completed_host_count": "",
+   "cpu_priority": "",
+   "created_by": "",
+   "created_on": "",
+   "description": "",
+   "endpoint_notification": "",
+   "filecount": {},
+   "host_groups": [],
+   "hosts": [],
+   "id": "",
+   "initiated_from": "",
+   "last_updated": "",
+   "max_duration": "",
+   "metadata": [],
+   "missing_host_count": "",
+   "pause_duration": "",
+   "profile_id": "",
+   "quarantine": "",
+   "scan_inclusions": [],
+   "sensor_ml_level_detection": "",
+   "sensor_ml_level_prevention": "",
+   "started_host_count": "",
+   "status": "",
+   "targeted_host_count": ""
+  },
+  "scan_id": "",
+  "status": ""
+ },
+ "update_alerts": {
+  "alert_ids": [],
+  "changes": [],
+  "errors": [],
+  "updated": ""
+ },
+ "update_case": {
+  "case": {
+   "assigned_to": "",
+   "cid": "",
+   "created_by": {
+    "display_name": ""
+   },
+   "created_timestamp": "",
+   "description": "",
+   "evidence": {
+    "alerts": [
+     {
+      "added_timestamp": "",
+      "display_name": "",
+      "id": "",
+      "severity": ""
+     }
+    ],
+    "events": [],
+    "leads": []
+   },
+   "id": "",
+   "name": "",
+   "severity": "",
+   "status": "",
+   "tags": [],
+   "updated_timestamp": "",
+   "version": ""
+  },
+  "case_id": "",
+  "changes": []
+ },
+ "update_host_group": {
+  "action": "",
+  "host_group": {
+   "assignment_rule": "",
+   "created_by": "",
+   "created_timestamp": "",
+   "description": "",
+   "group_type": "",
+   "id": "",
+   "modified_by": "",
+   "modified_timestamp": "",
+   "name": ""
+  },
+  "host_ids": []
+ },
+ "update_host_tags": {
+  "action": "",
+  "errors": [],
+  "hosts": [
+   {
+    "code": "",
+    "device_id": "",
+    "error": "",
+    "updated": ""
+   }
+  ],
+  "tags": []
+ },
+ "update_indicators": {
+  "errors": [],
+  "indicators": [
+   {
+    "action": "",
+    "applied_globally": "",
+    "created_by": "",
+    "created_on": "",
+    "deleted": "",
+    "description": "",
+    "expiration": "",
+    "expired": "",
+    "from_parent": "",
+    "host_groups": [],
+    "id": "",
+    "modified_by": "",
+    "modified_on": "",
+    "platforms": [],
+    "severity": "",
+    "source": "",
+    "tags": [],
+    "type": "",
+    "value": ""
+   }
+  ],
+  "updated": ""
+ },
+ "update_quarantined_files": {
+  "action": "",
+  "errors": [],
+  "file_ids": [],
+  "updated": ""
+ }
+}
