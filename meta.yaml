@@ -1,0 +1,44 @@
+title: CrowdStrike Falcon v2
+summary: Investigates CrowdStrike alerts, isolates hosts, blocks files, collects evidence and brings Falcon alerts into FortiSOAR.
+description: |
+  35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search. It brings alerts in on a schedule and comes with 12 use-case playbooks. Written from scratch on CrowdStrike's public API reference. It installs beside the CrowdStrike Falcon connector that ships with FortiSOAR.
+
+  **Tested against a mock only.** Every operation, the ingestion and every playbook ran against a mock of the Falcon API that keeps its state. Nothing has run against a real Falcon tenant yet.
+
+  ## Set up
+
+  Create an API client in the Falcon console and enter its client ID, its secret and your cloud region. The [permission list](https://github.com/ftnt-dspille/connector-crowdstrike-falcon-v2/blob/main/docs/permissions.md) names the API scopes each operation needs, so you can grant only those. The [use cases](https://github.com/ftnt-dspille/connector-crowdstrike-falcon-v2/blob/main/docs/use-cases.md) describe each playbook.
+use_cases: [containment, triage, ingestion]
+tags: [crowdstrike, edr, falcon]
+author: ftnt-dspille
+author_id: 99558074
+version: 1.0.3
+license: MIT
+published: 2026-12-25
+source: https://github.com/ftnt-dspille/connector-crowdstrike-falcon-v2
+tests:
+  offline: true
+  e2e: false
+  coverage: 92.7
+tested:
+  - platform: 8.0.1
+    version: 1.0.3
+    result: ran
+    playbooks:
+      - '>> CrowdStrike Falcon v2 > Init Macros'
+      - '> CrowdStrike Falcon v2 > Fetch'
+      - 'CrowdStrike Falcon v2 > Ingest'
+      - 'Investigate: Look into an Alert'
+      - 'Contain: Isolate a Host'
+      - 'Recover: Scan a Host and Give Its Network Back'
+      - 'Block: Stop a File on All Hosts'
+      - 'Unblock: Remove an Indicator'
+      - 'Collect: Evidence from a Host'
+      - 'Collect: Run a Saved Script, Even if the Host Is Offline'
+      - 'Escalate: Open a Case for a Host'
+      - 'Close: Finish a Case and Its Alerts'
+      - 'Release: Give Back a Quarantined File'
+      - 'Watch: Put a Host under Closer Watch'
+      - 'Report: State of Falcon'
+    notes: >-
+      Run on a FortiSOAR box against a stateful mock of the Falcon API (mockpack), not against a real Falcon tenant. Every use-case playbook ran a working case and a refused one, and the scheduled ingestion brought in alerts without duplicates.
