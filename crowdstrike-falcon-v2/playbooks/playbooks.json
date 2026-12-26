@@ -5278,7 +5278,7 @@
               "arguments": {
                 "new_hashes": "{{ vars.known | selectattr(\"type\", \"in\", [\"sha256\", \"md5\"]) | map(attribute=\"value\") | reject(\"in\", vars.steps.Existing_Indicators.data.indicators | map(attribute=\"value\") | list) | list | tojson }}",
                 "new_others": "{{ vars.known | rejectattr(\"type\", \"in\", [\"sha256\", \"md5\"]) | map(attribute=\"value\") | reject(\"in\", vars.steps.Existing_Indicators.data.indicators | map(attribute=\"value\") | list) | list | tojson }}",
-                "findings": "{% for k in vars.known | sort(attribute=\"host_count\", reverse=true) %}{{ k.value | e }}: {% if k.host_count %}<b>seen on {{ k.host_count }} {{ \"host\" if k.host_count == 1 else \"hosts\" }}</b>{% if k.hosts %} ({{ (k.hosts | map(attribute=\"hostname\") | list)[:10] | join(\", \") | e }}){% endif %}{% else %}not seen{% endif %}<br>{% endfor %}"
+                "findings": "{% for k in vars.known | sort(attribute=\"host_count\", reverse=true) %}{{ k.value | e }}: {% if k.host_count %}<b>seen on {{ k.host_count }} {{ \"host\" if k.host_count == 1 else \"hosts\" }}</b>{% if k.hosts %} ({{ (k.hosts | map(attribute=\"hostname\") | list)[:10] | join(\", \") | e }}){% endif %}{% else %}not seen{% endif %}{% for i in vars.steps.Existing_Indicators.data.indicators if i.value == k.value %}{% if i.action in [\"allow\", \"no_action\"] %}. <b>Falcon does not watch for it: its indicator has the action {{ i.action | replace(\"_\", \" \") }}</b>{% else %}. In Falcon already ({{ i.action }}){% endif %}{% endfor %}<br>{% endfor %}"
               },
               "status": null,
               "top": "1030",
@@ -5441,8 +5441,8 @@
               "name": "Summary",
               "description": null,
               "arguments": {
-                "summary": "{{ vars.origin }}: {{ vars.known | selectattr(\"host_count\", \"gt\", 0) | list | length }} of {{ vars.known | length }} indicators were seen on a host. Falcon now watches for {{ vars.steps.Read_Back.data.total }} of them; {{ (vars.new_hashes | length) + (vars.new_others | length) }} are new.",
-                "report": "<b>{{ vars.origin | e }}</b><br>{{ vars.findings }}Falcon now watches for {{ vars.steps.Read_Back.data.total }} of these {{ vars.known | length }} indicators; {{ (vars.new_hashes | length) + (vars.new_others | length) }} are new."
+                "summary": "{{ vars.origin }}: {{ vars.known | selectattr(\"host_count\", \"gt\", 0) | list | length }} of {{ vars.known | length }} indicators were seen on a host. Falcon now watches for {{ vars.steps.Read_Back.data.indicators | selectattr(\"action\", \"in\", [\"prevent\", \"prevent_no_ui\", \"detect\"]) | list | length }} of them; {{ (vars.new_hashes | length) + (vars.new_others | length) }} are new.",
+                "report": "<b>{{ vars.origin | e }}</b><br>{{ vars.findings }}Falcon now watches for {{ vars.steps.Read_Back.data.indicators | selectattr(\"action\", \"in\", [\"prevent\", \"prevent_no_ui\", \"detect\"]) | list | length }} of these {{ vars.known | length }} indicators; {{ (vars.new_hashes | length) + (vars.new_others | length) }} are new."
               },
               "status": null,
               "top": "1810",
@@ -5471,8 +5471,8 @@
               "name": "Nothing New",
               "description": null,
               "arguments": {
-                "summary": "{{ vars.origin }}: {{ vars.known | selectattr(\"host_count\", \"gt\", 0) | list | length }} of {{ vars.known | length }} indicators were seen on a host. Falcon has all of them already. Nothing was changed.",
-                "report": "<b>{{ vars.origin | e }}</b><br>{{ vars.findings }}Falcon has all of these indicators already."
+                "summary": "{{ vars.origin }}: {{ vars.known | selectattr(\"host_count\", \"gt\", 0) | list | length }} of {{ vars.known | length }} indicators were seen on a host. Falcon has all of them already{% if vars.steps.Existing_Indicators.data.indicators | selectattr(\"action\", \"in\", [\"allow\", \"no_action\"]) | list | length %}, but does not watch for {{ vars.steps.Existing_Indicators.data.indicators | selectattr(\"action\", \"in\", [\"allow\", \"no_action\"]) | list | length }} of them{% endif %}. Nothing was changed.",
+                "report": "<b>{{ vars.origin | e }}</b><br>{{ vars.findings }}Falcon has all of these indicators already{% if vars.steps.Existing_Indicators.data.indicators | selectattr(\"action\", \"in\", [\"allow\", \"no_action\"]) | list | length %}, but does not watch for {{ vars.steps.Existing_Indicators.data.indicators | selectattr(\"action\", \"in\", [\"allow\", \"no_action\"]) | list | length }} of them{% endif %}."
               },
               "status": null,
               "top": "1290",
