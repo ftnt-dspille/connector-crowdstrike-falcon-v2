@@ -1,5 +1,5 @@
 # Source of the sample playbook collection. Build playbooks.json with scripts/build_playbooks.sh.
-collection: Sample - CrowdStrike Falcon v2 - 1.0.5
+collection: Sample - CrowdStrike Falcon v2 - 1.0.11
 description: 'Use-case playbooks for the CrowdStrike Falcon v2 connector. Each does one job end to end, asks a person before it cuts off, blocks, releases or deletes something, reads back what it changed, and writes a plain-language summary.'
 visible: true
 playbooks:
@@ -1828,3 +1828,309 @@ playbooks:
     type: set_variable
     vars:
       written: 'no'
+
+- name: 'Automatic: Investigate New Alerts'
+  description: 'Runs the playbook "Investigate: Look into an Alert" by itself on every new alert from CrowdStrike of at least the severity in the step Settings (40 is Medium), so that the comment with the findings and the next step is there before anybody opens the alert. Skips alerts older than a day, so that a first import does not start hundreds of runs. Switched off when it is installed: open the playbook and make it active.'
+  tag: '#CrowdStrike Falcon v2'
+  is_active: false
+  steps:
+  - name: Start
+    type: start_on_create
+    module: alerts
+    when: {logic: AND, filters: [{field: sourceTool, op: eq, value: CrowdStrike Falcon}]}
+    next: Settings
+  - name: Settings
+    type: set_variable
+    vars:
+      lowest_severity: '40'
+      oldest_hours: '24'
+    next: Get Alert
+  - name: Get Alert
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_alerts
+    params:
+      alert_ids: '{{ vars.input.records[0].sourceId | default("", true) | replace("crowdstrike-", "") }}'
+    ignore_errors: true
+    next: Worth It
+  - name: Worth It
+    type: decision
+    conditions:
+    - display: new and serious enough
+      when: '{{ (vars.steps.Get_Alert.data.alerts is defined) and ((vars.steps.Get_Alert.data.alerts | default([{}], true))[0].severity | default(0, true) | int >= vars.lowest_severity | int) and ((vars.steps.Get_Alert.data.alerts | default([{}], true))[0].created_timestamp | default("", true) > arrow.utcnow().shift(hours=-(vars.oldest_hours | int)).format("YYYY-MM-DDTHH:mm:ss")) }}'
+      next: Investigate
+    default: Left Alone
+  - name: Investigate
+    type: workflow_reference
+    target: 'Investigate: Look into an Alert'
+    pass_input_record: true
+    apply_async: false
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: 'The new alert was investigated. The findings are in its comments.'
+  - name: Left Alone
+    type: set_variable
+    vars:
+      summary: 'The alert is below the severity in Settings, older than {{ vars.oldest_hours }} hours, or not in Falcon. Nothing was done.'
+
+- name: 'Automatic: Ask to Isolate on a Serious Alert'
+  description: 'When a new CrowdStrike alert is critical, or high and the sensor did not stop it, starts "Contain: Isolate a Host" by itself. That playbook still asks a person before it isolates anything. Skips alerts older than a day, alerts without a CrowdStrike sensor, and hosts that are isolated already. Switched off when it is installed: open the playbook and make it active.'
+  tag: '#CrowdStrike Falcon v2'
+  is_active: false
+  steps:
+  - name: Start
+    type: start_on_create
+    module: alerts
+    when: {logic: AND, filters: [{field: sourceTool, op: eq, value: CrowdStrike Falcon}]}
+    next: Get Alert
+  - name: Get Alert
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_alerts
+    params:
+      alert_ids: '{{ vars.input.records[0].sourceId | default("", true) | replace("crowdstrike-", "") }}'
+    ignore_errors: true
+    next: Judge
+  - name: Judge
+    type: set_variable
+    vars:
+      level: '{{ (vars.steps.Get_Alert.data.alerts | default([{}], true))[0].severity | default(0, true) | int }}'
+      stopped: '{% set d = (vars.steps.Get_Alert.data.alerts | default([{}], true))[0].pattern_disposition_details | default({}, true) %}{{ "yes" if (d.process_blocked or d.kill_process or d.quarantine_file or d.operation_blocked) and not d.policy_disabled else "no" }}'
+      host_state: '{{ ((vars.steps.Get_Alert.data.alerts | default([{}], true))[0].device | default({}, true)).status | default("none", true) }}'
+      fresh: '{{ "yes" if (vars.steps.Get_Alert.data.alerts | default([{}], true))[0].created_timestamp | default("", true) > arrow.utcnow().shift(hours=-24).format("YYYY-MM-DDTHH:mm:ss") else "no" }}'
+    next: Serious
+  - name: Serious
+    type: decision
+    conditions:
+    - display: serious and not stopped
+      when: '{{ (vars.fresh == "yes") and (vars.host_state == "normal") and ((vars.level | int >= 80) or ((vars.level | int >= 60) and (vars.stopped == "no"))) }}'
+      next: Ask to Isolate
+    default: Left Alone
+  - name: Ask to Isolate
+    type: workflow_reference
+    target: 'Contain: Isolate a Host'
+    pass_input_record: true
+    apply_async: true
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: 'A person was asked whether to isolate the host.'
+  - name: Left Alone
+    type: set_variable
+    vars:
+      summary: 'Not asked: severity {{ vars.level }}, stopped by the sensor: {{ vars.stopped }}, host state: {{ vars.host_state }}, from the last 24 hours: {{ vars.fresh }}.'
+
+- name: 'Automatic: Close a Known False Alarm'
+  description: 'When a new CrowdStrike alert has the same name and the same source as one that an analyst closed as a false alarm in the last 30 days, closes it in Falcon and in FortiSOAR and says so in a comment. It learns from "Triage: Close Repeats of a False Alarm" and "Close: End an Alert on Both Sides", which set the tag false_positive in Falcon. Never closes a critical alert. Switched off when it is installed: open the playbook and make it active.'
+  tag: '#CrowdStrike Falcon v2'
+  is_active: false
+  steps:
+  - name: Start
+    type: start_on_create
+    module: alerts
+    when: {logic: AND, filters: [{field: sourceTool, op: eq, value: CrowdStrike Falcon}]}
+    next: Get Alert
+  - name: Get Alert
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_alerts
+    params:
+      alert_ids: '{{ vars.input.records[0].sourceId | default("", true) | replace("crowdstrike-", "") }}'
+    ignore_errors: true
+    next: Describe
+  - name: Describe
+    type: set_variable
+    vars:
+      name: '{{ (vars.steps.Get_Alert.data.alerts | default([{}], true))[0].display_name | default("", true) }}'
+      source_field: '{{ "agent_id" if (vars.steps.Get_Alert.data.alerts | default([{}], true))[0].agent_id else "source_endpoint_address_ip4" }}'
+      source: '{{ (vars.steps.Get_Alert.data.alerts | default([{}], true))[0].agent_id or (vars.steps.Get_Alert.data.alerts | default([{}], true))[0].source_endpoint_address_ip4 or "" }}'
+      open_and_not_critical: '{{ "yes" if (vars.steps.Get_Alert.data.alerts | default([{"status": "closed"}], true))[0].status != "closed" and (vars.steps.Get_Alert.data.alerts | default([{}], true))[0].severity | default(100, true) | int < 80 else "no" }}'
+    next: Can Compare
+  - name: Can Compare
+    type: decision
+    conditions:
+    - display: open, not critical, names its source
+      when: '{{ (vars.open_and_not_critical == "yes") and (vars.name | length > 0) and (vars.source | length > 0) }}'
+      next: Find Earlier Verdict
+    default: Left Alone
+  - name: Find Earlier Verdict
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_alerts
+    params:
+      filter: '{{ vars.source_field }}:''{{ vars.source }}''+display_name:''{{ vars.name | replace("\\", "\\\\") | replace("''", "\\''") }}''+status:''closed''+tags:''false_positive''+updated_timestamp:>''{{ arrow.utcnow().shift(days=-30).format("YYYY-MM-DDTHH:mm:ss") }}Z'''
+      sort: updated_timestamp.desc
+      limit: 1
+    next: Known
+  - name: Known
+    type: decision
+    conditions:
+    - display: closed as false alarm before
+      when: '{{ vars.steps.Find_Earlier_Verdict.data.total | int > 0 }}'
+      next: Close in Falcon
+    default: Left Alone
+  - name: Close in Falcon
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_alerts
+    params:
+      alert_ids: '{{ vars.input.records[0].sourceId | replace("crowdstrike-", "") }}'
+      status: Closed
+      add_tags: known_false_alarm
+      comment: 'Closed by FortiSOAR: an analyst closed the same finding from the same source as a false alarm in the last 30 days.'
+    next: Close in FortiSOAR
+  - name: Close in FortiSOAR
+    type: update_record
+    module: alerts
+    record: '{{ vars.input.records[0]["@id"] }}'
+    fields:
+      status: Closed
+      closureReason: False Positive
+      closureNotes: 'An analyst closed the same finding from the same source as a false alarm in the last 30 days.'
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: 'Closed in Falcon and FortiSOAR: "{{ vars.name }}" from the same source was closed as a false alarm {{ "once" if vars.steps.Find_Earlier_Verdict.data.total == 1 else vars.steps.Find_Earlier_Verdict.data.total ~ " times" }} in the last 30 days, last on {{ vars.steps.Find_Earlier_Verdict.data.alerts[0].updated_timestamp[:10] }}.'
+    next: Tell
+  - name: Tell
+    type: set_variable
+    vars:
+      written: 'yes'
+    message:
+      content: '<p>{{ vars.summary | e }}</p>'
+      record: '{{ vars.input.records[0]["@id"] }}'
+      tags: [crowdstrike]
+  - name: Left Alone
+    type: set_variable
+    vars:
+      summary: 'No analyst has closed this finding from this source as a false alarm in the last 30 days, or it is critical or closed. Nothing was done.'
+
+- name: 'Automatic: Close in Falcon What Is Closed Here'
+  description: 'When somebody closes a CrowdStrike alert in FortiSOAR, by hand or through a playbook, closes it in Falcon too, with the closure reason and notes as a comment and the reason as a tag. An alert that is closed in Falcon already stays as it is. Switched off when it is installed: open the playbook and make it active.'
+  tag: '#CrowdStrike Falcon v2'
+  is_active: false
+  steps:
+  - name: Start
+    type: start_on_update
+    module: alerts
+    when: {logic: AND, filters: [{field: sourceTool, op: eq, value: CrowdStrike Falcon}, {field: status, op: changed}]}
+    next: Read Verdict
+  - name: Read Verdict
+    type: set_variable
+    vars:
+      status: '{{ vars.input.records[0].status.itemValue | default("", true) }}'
+      reason: '{{ (vars.input.records[0].closureReason | default({}, true)).itemValue | default("Resolved", true) }}'
+      notes: '{{ vars.input.records[0].closureNotes | default("", true) | striptags | trim | truncate(900) }}'
+      alert_id: '{{ vars.input.records[0].sourceId | default("", true) | replace("crowdstrike-", "") }}'
+    next: Is Closed
+  - name: Is Closed
+    type: decision
+    conditions:
+    - display: closed now
+      when: '{{ vars.status == "Closed" }}'
+      next: Get Alert
+    default: Left Alone
+  - name: Get Alert
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_alerts
+    params:
+      alert_ids: '{{ vars.alert_id }}'
+    ignore_errors: true
+    next: Open in Falcon
+  - name: Open in Falcon
+    type: decision
+    conditions:
+    - display: still open there
+      when: '{{ (vars.steps.Get_Alert.data.alerts | default([{"status": "closed"}], true))[0].status != "closed" }}'
+      next: Close in Falcon
+    default: Left Alone
+  - name: Close in Falcon
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_alerts
+    params:
+      alert_ids: '{{ vars.alert_id }}'
+      status: Closed
+      add_tags: '{{ vars.reason | lower | replace(" ", "_") }}'
+      comment: 'Closed in FortiSOAR. {{ vars.reason }}{% if vars.notes %}: {{ vars.notes }}{% endif %}'
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: 'The alert is closed in Falcon too, with the reason {{ vars.reason }}.'
+  - name: Left Alone
+    type: set_variable
+    vars:
+      summary: 'The alert is not closed in FortiSOAR, or closed in Falcon already. Nothing was changed.'
+
+- name: 'Close: Follow What Was Closed in Falcon'
+  description: 'Problem: a colleague closes alerts in the Falcon console and FortiSOAR still shows them as open. Reads the alerts that were closed in Falcon in the last two days and closes the ones that are still open in FortiSOAR, with the matching reason. Run it by hand, or put it on a schedule, for example every hour. Changes nothing in Falcon.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    next: Closed in Falcon
+  - name: Closed in Falcon
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: search_alerts
+    params:
+      status: [Closed]
+      filter: 'updated_timestamp:>''{{ arrow.utcnow().shift(days=-2).format("YYYY-MM-DDTHH:mm:ss") }}Z'''
+      sort: updated_timestamp.desc
+      limit: 500
+    next: Any Closed
+  - name: Any Closed
+    type: decision
+    conditions:
+    - display: some
+      when: '{{ vars.steps.Closed_in_Falcon.data.alerts | length > 0 }}'
+      next: Sort Verdicts
+    default: Nothing to Do
+  - name: Sort Verdicts
+    type: set_variable
+    vars:
+      harmless: '{% set found = [] %}{% for a in vars.steps.Closed_in_Falcon.data.alerts %}{% if "false_positive" in (a.tags | default([], true)) or "known_false_alarm" in (a.tags | default([], true)) %}{% set _ = found.append("crowdstrike-" ~ a.composite_id) %}{% endif %}{% endfor %}{{ found | tojson }}'
+      source_ids: '{% set found = [] %}{% for a in vars.steps.Closed_in_Falcon.data.alerts %}{% set _ = found.append("crowdstrike-" ~ a.composite_id) %}{% endfor %}{{ found | tojson }}'
+    next: Open Here
+  - name: Open Here
+    type: find_record
+    module: alerts
+    query:
+      logic: AND
+      limit: 500
+      filters:
+      - {field: sourceId, op: in, value: '{{ vars.source_ids }}'}
+      - {field: status, op: neq, value: Closed}
+    next: Any Open
+  - name: Any Open
+    type: decision
+    conditions:
+    - display: some
+      when: '{{ vars.steps.Open_Here | length > 0 }}'
+      next: Close Here
+    default: Nothing to Do
+  - name: Close Here
+    type: update_record
+    module: alerts
+    record: '{{ vars.item["@id"] }}'
+    fields:
+      status: Closed
+      closureReason: '{{ ("Closure Reason" | picklist("False Positive" if vars.item.sourceId in vars.harmless else "Resolved"))["@id"] }}'
+      closureNotes: 'Closed in the Falcon console.'
+    for_each:
+      item: '{{ vars.steps.Open_Here }}'
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Open_Here | length }} alerts that were closed in Falcon in the last two days are now closed in FortiSOAR too.'
+  - name: Nothing to Do
+    type: set_variable
+    vars:
+      summary: 'Every alert that was closed in Falcon in the last two days is closed in FortiSOAR as well.'

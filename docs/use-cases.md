@@ -150,6 +150,51 @@ Problem: the morning round through the Falcon console takes time. Counts new hig
 - **Write scopes:** none
 - **Asks a person:** no
 
+## Automatic: Investigate New Alerts
+
+Runs the playbook "Investigate: Look into an Alert" by itself on every new alert from CrowdStrike of at least the severity in the step Settings (40 is Medium), so that the comment with the findings and the next step is there before anybody opens the alert. Skips alerts older than a day, so that a first import does not start hundreds of runs. Switched off when it is installed: open the playbook and make it active.
+
+- **Chains:** Get Alerts
+- **Read scopes:** Alerts: READ
+- **Write scopes:** none
+- **Asks a person:** no
+
+## Automatic: Ask to Isolate on a Serious Alert
+
+When a new CrowdStrike alert is critical, or high and the sensor did not stop it, starts "Contain: Isolate a Host" by itself. That playbook still asks a person before it isolates anything. Skips alerts older than a day, alerts without a CrowdStrike sensor, and hosts that are isolated already. Switched off when it is installed: open the playbook and make it active.
+
+- **Chains:** Get Alerts
+- **Read scopes:** Alerts: READ
+- **Write scopes:** none
+- **Asks a person:** no
+
+## Automatic: Close a Known False Alarm
+
+When a new CrowdStrike alert has the same name and the same source as one that an analyst closed as a false alarm in the last 30 days, closes it in Falcon and in FortiSOAR and says so in a comment. It learns from "Triage: Close Repeats of a False Alarm" and "Close: End an Alert on Both Sides", which set the tag false_positive in Falcon. Never closes a critical alert. Switched off when it is installed: open the playbook and make it active.
+
+- **Chains:** Get Alerts, Search Alerts, Update Alerts
+- **Read scopes:** Alerts: READ
+- **Write scopes:** Alerts: WRITE
+- **Asks a person:** no
+
+## Automatic: Close in Falcon What Is Closed Here
+
+When somebody closes a CrowdStrike alert in FortiSOAR, by hand or through a playbook, closes it in Falcon too, with the closure reason and notes as a comment and the reason as a tag. An alert that is closed in Falcon already stays as it is. Switched off when it is installed: open the playbook and make it active.
+
+- **Chains:** Get Alerts, Update Alerts
+- **Read scopes:** Alerts: READ
+- **Write scopes:** Alerts: WRITE
+- **Asks a person:** no
+
+## Close: Follow What Was Closed in Falcon
+
+Problem: a colleague closes alerts in the Falcon console and FortiSOAR still shows them as open. Reads the alerts that were closed in Falcon in the last two days and closes the ones that are still open in FortiSOAR, with the matching reason. Run it by hand, or put it on a schedule, for example every hour. Changes nothing in Falcon.
+
+- **Chains:** Search Alerts
+- **Read scopes:** Alerts: READ
+- **Write scopes:** none
+- **Asks a person:** no
+
 ## Data Ingestion
 
 Creates a FortiSOAR alert for each new Falcon alert, on a schedule. Open the connector and choose *Configure CrowdStrike Falcon Alert Ingestion*.
@@ -163,9 +208,9 @@ Creates a FortiSOAR alert for each new Falcon alert, on a schedule. Open the con
 
 | Operation | Used by |
 |---|---|
-| Search Alerts | Investigate: Look into an Alert<br>Triage: Close Repeats of a False Alarm<br>Escalate: Open a Case for a Host<br>Report: State of Falcon |
-| Get Alerts | Investigate: Look into an Alert<br>Triage: Close Repeats of a False Alarm<br>Close: End an Alert on Both Sides |
-| Update Alerts | Triage: Close Repeats of a False Alarm<br>Contain: Isolate a Host<br>Escalate: Open a Case for a Host<br>Close: End an Alert on Both Sides<br>Close: Finish a Case and Its Alerts |
+| Search Alerts | Investigate: Look into an Alert<br>Triage: Close Repeats of a False Alarm<br>Escalate: Open a Case for a Host<br>Report: State of Falcon<br>Automatic: Close a Known False Alarm<br>Close: Follow What Was Closed in Falcon |
+| Get Alerts | Investigate: Look into an Alert<br>Triage: Close Repeats of a False Alarm<br>Close: End an Alert on Both Sides<br>Automatic: Investigate New Alerts<br>Automatic: Ask to Isolate on a Serious Alert<br>Automatic: Close a Known False Alarm<br>Automatic: Close in Falcon What Is Closed Here |
+| Update Alerts | Triage: Close Repeats of a False Alarm<br>Contain: Isolate a Host<br>Escalate: Open a Case for a Host<br>Close: End an Alert on Both Sides<br>Close: Finish a Case and Its Alerts<br>Automatic: Close a Known False Alarm<br>Automatic: Close in Falcon What Is Closed Here |
 | Fetch Alerts | Data Ingestion |
 | Search Hosts | Investigate: Look into an Alert<br>Report: State of Falcon |
 | Get Host | Investigate: Look into an Alert<br>Contain: Isolate a Host<br>Recover: Scan a Host and Give Its Network Back<br>Watch: Put a Host under Closer Watch |

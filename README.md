@@ -1,7 +1,7 @@
 # CrowdStrike Falcon v2 for FortiSOAR
 
-Version 1.0.5. 35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search,
-scheduled ingestion of alerts, and 16 use-case playbooks. Written from scratch on CrowdStrike's public API reference. It installs beside the
+Version 1.0.11. 35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search,
+scheduled ingestion of alerts, and 21 use-case playbooks. Written from scratch on CrowdStrike's public API reference. It installs beside the
 CrowdStrike Falcon connector that ships with FortiSOAR.
 
 **Status.** Every operation is tested against a mock of the Falcon API that keeps its state. Every playbook and the ingestion ran on a
@@ -41,9 +41,18 @@ searches and look-ups work. Changes, real time response commands, scans, process
 ## Ingest alerts
 
 Open the connector and choose *Configure CrowdStrike Falcon Alert Ingestion*. Choose the severity, check the preview and set a schedule. Each Falcon alert
-becomes one FortiSOAR alert, found again by its composite ID. An alert that is closed in Falcon starts
-as closed. A later run never changes the status that an analyst has set. A run that finds more
-alerts than *Maximum Records Per Run* fails and says so, instead of leaving some out.
+becomes one FortiSOAR alert, found again by its composite ID.
+
+- **The description tells the story**: how serious, whether the sensor blocked it, who and where, the process tree with command lines, connections, names
+  looked up, files written, CrowdStrike's priority with its reasons, and a link to the alert in Falcon.
+- **The fields are filled for search, correlation and playbooks**: type, kill chain phase, technique, host, user, domain, device, source and destination,
+  file, hash, process, parent process, process tree and the decoded PowerShell command.
+- **Changes in Falcon arrive too.** A later run updates the alert, for example with a new status or owner in Falcon. It never changes the severity, type,
+  kill chain phase and status that an analyst or another playbook has set here.
+- **Alerts of other products** that CrowdStrike collects, such as FortiNDR, come in with the address of the device, even when it has no sensor.
+- An alert that is closed in Falcon starts as closed. A run that finds more alerts than *Maximum Records Per Run* fails and says so, instead of leaving some out.
+
+The link is in the description only, written so that FortiSOAR does not take the customer ID in it for an indicator.
 
 ## Use cases
 
@@ -60,7 +69,20 @@ something in Falcon, and writes its result on the alert as a comment.
 | know what to patch first | Prioritise: Vulnerabilities to Fix First |
 | close an alert in FortiSOAR and Falcon together | Close: End an Alert on Both Sides |
 
-[docs/use-cases.md](docs/use-cases.md) has all 16, with the scopes each one needs.
+### Let them run by themselves
+
+Four playbooks do the same work without a click. They are switched off when the connector is installed. Clone the collection, open the playbook and make it active.
+
+| Playbook | What it does |
+|---|---|
+| Automatic: Investigate New Alerts | writes the findings and the next step on each new alert of medium severity and above |
+| Automatic: Ask to Isolate on a Serious Alert | asks a person when an alert is critical, or high and not blocked |
+| Automatic: Close a Known False Alarm | closes an alert when an analyst closed the same finding from the same source as a false alarm in the last 30 days |
+| Automatic: Close in Falcon What Is Closed Here | closes the alert in Falcon with the same reason and notes |
+
+*Close: Follow What Was Closed in Falcon* does the reverse. Put it on a schedule, for example every hour.
+
+[docs/use-cases.md](docs/use-cases.md) has all 21, with the scopes each one needs.
 
 ## Example: isolate a host
 

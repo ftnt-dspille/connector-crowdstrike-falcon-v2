@@ -377,6 +377,6 @@ def test_hosts_removed_since_do_not_hide_who_saw_an_indicator(monkeypatch):
 
 
 def test_an_alert_of_another_vendor_names_its_source():
-    flat = part('operations')._flat({'composite_id': 'x', 'product': 'thirdparty', 'source_hosts': ['fw-01'], 'source_endpoint_address_ip4': '192.0.2.7'})
+    flat = part('alert_view').flat({'composite_id': 'x', 'product': 'thirdparty', 'source_hosts': ['fw-01'], 'source_endpoint_address_ip4': '192.0.2.7'})
     assert (flat['hostname'], flat['host_ip'], flat['host_id']) == ('fw-01', '192.0.2.7', '')
-    assert part('operations')._flat({'composite_id': 'x', 'source_hosts': []})['hostname'] == ''
+    assert part('alert_view').flat({'composite_id': 'x', 'source_hosts': []})['hostname'] == ''

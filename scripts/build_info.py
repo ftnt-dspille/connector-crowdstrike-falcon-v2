@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '1.0.5'
+VERSION = '1.0.11'
 SCOPES = json.loads((ROOT / 'scripts/scopes.json').read_text())
 SCHEMAS = ROOT / 'scripts/output_schemas.json'
 SCHEMAS = json.loads(SCHEMAS.read_text()) if SCHEMAS.exists() else {}

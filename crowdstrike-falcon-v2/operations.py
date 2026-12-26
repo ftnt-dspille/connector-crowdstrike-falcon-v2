@@ -6,6 +6,7 @@ import time
 from connectors.core.connector import ConnectorError, get_logger
 
 from . import soar
+from .alert_view import flat
 from .client import Falcon, FalconError
 from .values import (HOST_ID, SEVERITY, UUID, all_of, blank, epoch, equals, indicator_type, like, many, moment, number, picked, since, text, yes)
 
@@ -156,39 +157,6 @@ def update_alerts(config, params):
     return {'updated': changed if isinstance(changed, int) else len(ids), 'alert_ids': ids, 'changes': [n for n, _ in actions], 'errors': _errors(body)}
 
 
-def _name(row, *path):
-    for key in path:
-        row = (row or {}).get(key) if isinstance(row, dict) else None
-    return '' if row is None else row
-
-
-def _first(row, *keys):
-    """The first value found under any of the keys, whether it is a list or a single value."""
-    for key in keys:
-        value = row.get(key)
-        value = value[0] if isinstance(value, list) and value else value
-        if value:
-            return value
-    return ''
-
-
-def _flat(alert):
-    """One alert with the fields an ingestion maps, always present and never nested. The whole alert is in `raw`."""
-    device = alert.get('device') if isinstance(alert.get('device'), dict) else {}
-    out = {k: _name(alert, k) for k in ('composite_id', 'display_name', 'description', 'severity', 'severity_name', 'status', 'product', 'type',
-                                        'tactic', 'tactic_id', 'technique', 'technique_id', 'objective', 'scenario', 'filename', 'filepath',
-                                        'cmdline', 'sha256', 'md5', 'user_name', 'falcon_host_link', 'created_timestamp', 'updated_timestamp')}
-    out['display_name'] = out['display_name'] or _name(alert, 'name') or 'CrowdStrike alert'
-    out.update({'host_id': _name(device, 'device_id') or _name(alert, 'agent_id'), 'hostname': _name(device, 'hostname'),
-                'host_ip': _name(device, 'local_ip'), 'host_external_ip': _name(device, 'external_ip'), 'host_mac': _name(device, 'mac_address'),
-                'host_platform': _name(device, 'platform_name'), 'created_epoch': epoch(alert.get('created_timestamp')),
-                'seen_epoch': epoch(alert.get('timestamp') or alert.get('created_timestamp')), 'raw': alert})
-    if not device:  # alerts of other vendors have no device, only the addresses and names of the source
-        out['hostname'] = _first(alert, 'source_hosts', 'host_names')
-        out['host_ip'] = _first(alert, 'source_endpoint_address_ip4', 'local_address_ip4', 'source_ips')
-    return out
-
-
 def fetch_alerts(config, params):
     """For Data Ingestion: every alert changed or created since a time, oldest first, across all pages."""
     falcon = Falcon(config)
@@ -209,7 +177,7 @@ def fetch_alerts(config, params):
         more = bool(after and page)
         if not more or len(rows) >= most:
             break
-    return {'alerts': [_flat(a) for a in rows], 'count': len(rows), 'more': more, 'filter': where}
+    return {'alerts': [flat(a) for a in rows], 'count': len(rows), 'more': more, 'filter': where}
 
 
 # ---- hosts
