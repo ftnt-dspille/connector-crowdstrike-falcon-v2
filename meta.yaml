@@ -1,7 +1,7 @@
 title: CrowdStrike Falcon v2
 summary: Investigates CrowdStrike alerts, isolates hosts, blocks files, collects evidence and brings Falcon alerts into FortiSOAR.
 description: |
-  35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search. It brings alerts in on a schedule and comes with 12 use-case playbooks. Written from scratch on CrowdStrike's public API reference. It installs beside the CrowdStrike Falcon connector that ships with FortiSOAR.
+  35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search. It brings alerts in on a schedule and comes with 16 use-case playbooks that start from the open alert and write their result on it. Written from scratch on CrowdStrike's public API reference. It installs beside the CrowdStrike Falcon connector that ships with FortiSOAR.
 
   **Reads tested on a real Falcon tenant, changes on a mock only.** The searches and look-ups of alerts, hosts, indicators, response files, vulnerabilities, users and events ran against a real tenant. Cases, quarantined files, processes and scans are not proven there. Every operation that changes something, the ingestion and every playbook ran only against a mock of the Falcon API that keeps its state.
 
@@ -12,7 +12,7 @@ use_cases: [containment, triage, ingestion]
 tags: [crowdstrike, edr, falcon]
 author: ftnt-dspille
 author_id: 99558074
-version: 1.0.4
+version: 1.0.5
 license: MIT
 published: 2026-12-25
 source: https://github.com/ftnt-dspille/connector-crowdstrike-falcon-v2

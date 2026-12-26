@@ -83,7 +83,7 @@ def test_alerts_are_found_by_each_condition(run):
     for params, right in [
             ({'minimum_severity': 'High'}, lambda a: a['severity'] >= 60), ({'status': ['New', 'In Progress']}, lambda a: a['status'] in ('new', 'in_progress')),
             ({'tactic': 'Execution'}, lambda a: a['tactic'] == 'Execution'), ({'technique': 'Power*'}, lambda a: a['technique'] == 'PowerShell'),
-            ({'hostname': 'wks-*'}, lambda a: a['device']['hostname'].startswith('wks-')), ({'created_after': '1h'}, None),
+            ({'hostname': 'wks-*'}, lambda a: a.get('device', {}).get('hostname', '').startswith('wks-')), ({'created_after': '1h'}, None),
             ({'filter': "severity:<30,severity:>70", 'status': ['New']}, lambda a: a['status'] == 'new' and not 30 <= a['severity'] <= 70)]:
         found = run('search_alerts', **params)
         assert found['total'] == sum(1 for a in everything['alerts'] if right(a)) if right else found['total'] < everything['total'], params
@@ -136,7 +136,11 @@ def test_fetch_reads_all_pages_oldest_first_and_is_flat(run, monkeypatch):
     assert times == sorted(times) and all(isinstance(t, int) for t in times)
     for row in everything['alerts']:
         assert not [k for k, v in row.items() if k != 'raw' and (v is None or isinstance(v, (dict, list)))]
-        assert row['hostname'] == row['raw']['device']['hostname'] and row['severity_name']
+        assert row['severity_name']
+        if 'device' in row['raw']:
+            assert row['hostname'] == row['raw']['device']['hostname']
+        else:  # an alert of another vendor, which names only the source
+            assert row['host_ip'] == row['raw']['source_endpoint_address_ip4'] and row['hostname'] in ('', 'lab-seedbox')
     some = run('fetch_alerts', since='30d', max_alerts=3)
     assert some['count'] == 3 and some['more'] is True
     assert run('fetch_alerts', since=str(times[-1]))['alerts'][-1]['composite_id'] == everything['alerts'][-1]['composite_id']
@@ -155,7 +159,7 @@ def test_fetch_follows_the_paging_token(config, monkeypatch):
         return call(self, method, path, params, body, **more)
     monkeypatch.setattr(part('client').Falcon, 'call', small)
     rows = operations.fetch_alerts(config, {'since': '30d'})['alerts']
-    assert len(asked) == 3 and asked[0] is None and len({r['composite_id'] for r in rows}) == len(rows) == 8
+    assert len(asked) == 5 and asked[0] is None and len({r['composite_id'] for r in rows}) == len(rows) == 15
 
 
 def test_hosts_are_found_and_named_in_any_way(run):

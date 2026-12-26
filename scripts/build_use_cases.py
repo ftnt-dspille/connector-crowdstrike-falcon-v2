@@ -31,7 +31,8 @@ def of(step):
 def main():
     books = yaml.safe_load((BOOKS / 'playbooks.yaml').read_text())['playbooks']
     used = {}
-    out = ['# Use cases', '', 'The connector ships the collection "Sample - CrowdStrike Falcon v2". Each playbook does one job end to end and writes a plain-language `summary`. Playbooks that',
+    out = ['# Use cases', '', 'The connector ships the collection "Sample - CrowdStrike Falcon v2". Each playbook does one job end to end and writes a plain-language `summary`.',
+           'Run it from the Execute menu of an open alert: it takes the host, file or alert from there and writes its result on the alert as a comment. Playbooks that',
            'cut off, block, release or delete something ask a person first; a no ends the playbook without a change. Clone a playbook before you change it.', '',
            'The scopes are the smallest set for that playbook, from the scope CrowdStrike documents for each call. They are not verified one by one on a real tenant yet.', '']
     for book in books:

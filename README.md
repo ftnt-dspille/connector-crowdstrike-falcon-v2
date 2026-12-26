@@ -1,7 +1,7 @@
 # CrowdStrike Falcon v2 for FortiSOAR
 
-Version 1.0.4. 35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search,
-scheduled ingestion of alerts, and 12 use-case playbooks. Written from scratch on CrowdStrike's public API reference. It installs beside the
+Version 1.0.5. 35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search,
+scheduled ingestion of alerts, and 16 use-case playbooks. Written from scratch on CrowdStrike's public API reference. It installs beside the
 CrowdStrike Falcon connector that ships with FortiSOAR.
 
 **Status.** Every operation is tested against a mock of the Falcon API that keeps its state. Every playbook and the ingestion ran on a
@@ -44,6 +44,23 @@ Open the connector and choose *Configure CrowdStrike Falcon Alert Ingestion*. Ch
 becomes one FortiSOAR alert, found again by its composite ID. An alert that is closed in Falcon starts
 as closed. A later run never changes the status that an analyst has set. A run that finds more
 alerts than *Maximum Records Per Run* fails and says so, instead of leaving some out.
+
+## Use cases
+
+Open an alert in FortiSOAR and run a playbook from its *Execute* menu. It takes the host, file or alert from the open alert, asks you before it changes
+something in Falcon, and writes its result on the alert as a comment.
+
+| You want to | Playbook |
+|---|---|
+| know how bad an alert is and what to do next | Investigate: Look into an Alert |
+| follow up an alert of another product, such as FortiNDR, that names only an address | Investigate: Look into an Alert |
+| get rid of a harmless finding that keeps firing | Triage: Close Repeats of a False Alarm |
+| take a host off the network, and give it back when it is clean | Contain: Isolate a Host, then Recover |
+| check a list of indicators from a threat report on all hosts | Hunt: Look for Indicators on All Hosts |
+| know what to patch first | Prioritise: Vulnerabilities to Fix First |
+| close an alert in FortiSOAR and Falcon together | Close: End an Alert on Both Sides |
+
+[docs/use-cases.md](docs/use-cases.md) has all 16, with the scopes each one needs.
 
 ## Example: isolate a host
 
