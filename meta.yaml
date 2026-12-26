@@ -45,4 +45,4 @@ tested:
       - 'Prioritise: Vulnerabilities to Fix First'
       - 'Close: End an Alert on Both Sides'
     notes: >-
-      Run on a FortiSOAR box against a stateful mock of the Falcon API (mockpack), not against a real Falcon tenant. Every use-case playbook ran a working case and a refused one, and the scheduled ingestion brought in alerts without duplicates.
+      Run on a FortiSOAR box against a stateful mock of the Falcon API (mockpack), not against a real Falcon tenant. Every use-case playbook ran a working case and, where it can refuse, a refused one, and the scheduled ingestion brought in alerts without duplicates.

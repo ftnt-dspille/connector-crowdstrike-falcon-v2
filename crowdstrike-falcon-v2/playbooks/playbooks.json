@@ -1460,7 +1460,7 @@
               "description": null,
               "arguments": {
                 "summary": "{% set a = vars.steps.Get_Alert.data.alerts[0] %}{% set h = vars.steps.Get_Host.data.host %}{{ a.severity_name | default(\"Unrated\", true) }} alert \"{{ a.display_name or a.name }}\" on {{ h.hostname }}, which is {{ vars.steps.Get_Host.data.online_state }} and has containment status {{ h.status }}. Other open alerts of the host: {{ vars.others }}. Next step: {{ vars.next_step }}",
-                "report": "{% set a = vars.steps.Get_Alert.data.alerts[0] %}{% set h = vars.steps.Get_Host.data.host %}{% set seen = vars.steps.Seen_Elsewhere.data | default({}, true) %}{% set events = vars.steps.Get_Events.data | default({}, true) %}{% set vulns = vars.steps.Get_Vulnerabilities.data | default({}, true) %}{% set logins = ((vars.steps.Get_Logins.data | default({}, true)).hosts | default([], true) | first | default({}, true)).recent_logins | default([], true) %}<b>Next step:</b> {{ vars.next_step | e }}<br><br><b>Alert:</b> {{ (a.display_name or a.name) | e }} ({{ a.severity_name | default(\"unrated\", true) }}), {{ a.tactic | default(\"no tactic\", true) | e }}, {{ a.technique | default(\"no technique\", true) | e }}, reported by {{ a.source_products | default([\"CrowdStrike\"], true) | join(\", \") | e }}<br><b>Host:</b> {{ h.hostname | e }}, {{ h.local_ip }}, {{ h.os_version | default(h.platform_name, true) | e }}, {{ vars.steps.Get_Host.data.online_state }}, {{ h.status }}<br><b>User:</b> {{ (a.user_name or h.last_login_user or \"unknown\") | e }}{% if logins %}; signed in lately: {{ logins | map(attribute=\"user_name\") | unique | join(\", \") | e }}{% endif %}<br><b>Other open alerts of the host:</b> {{ vars.others }}{% if vars.others | int > 0 %}: {{ vars.steps.Alerts_of_the_Host.data.alerts | rejectattr(\"composite_id\", \"equalto\", a.composite_id) | map(attribute=\"display_name\") | unique | join(\", \") | e }}{% endif %}<br>{% if a.sha256 %}<b>File:</b> {{ a.filename | default(\"\", true) | e }}, seen on {{ seen.host_count | default(\"an unknown number of\") }} hosts{% if seen.hosts %}: {{ seen.hosts | map(attribute=\"hostname\") | join(\", \") | e }}{% endif %}<br>{% endif %}<b>Ran within ten minutes of it:</b> {% if events.events is not defined %}could not be read; it needs Next-Gen SIEM{% elif not events.events %}nothing recorded{% else %}{% for e in events.events[:8] %}<br>- {{ (e.CommandLine or e.FileName) | string | truncate(160) | e }}{% endfor %}{% if events.events | length > 8 %}<br>and {{ events.events | length - 8 }} more{% endif %}{% endif %}<br><b>Open vulnerabilities being exploited:</b> {% if vulns.total is not defined %}could not be read{% else %}{{ vulns.total }}{% if vulns.total %}: {{ (vulns.vulnerabilities | map(attribute=\"cve.id\") | unique | list)[:5] | join(\", \") }}{% endif %}{% endif %}<br>"
+                "report": "{% set a = vars.steps.Get_Alert.data.alerts[0] %}{% set h = vars.steps.Get_Host.data.host %}{% set seen = vars.steps.Seen_Elsewhere.data | default({}, true) %}{% set events = vars.steps.Get_Events.data | default({}, true) %}{% set vulns = vars.steps.Get_Vulnerabilities.data | default({}, true) %}{% set logins = ((vars.steps.Get_Logins.data | default({}, true)).hosts | default([], true) | first | default({}, true)).recent_logins | default([], true) %}<b>Next step:</b> {{ vars.next_step | e }}<br><b>Alert:</b> {{ (a.display_name or a.name) | e }} ({{ a.severity_name | default(\"unrated\", true) }}), {{ a.tactic | default(\"no tactic\", true) | e }}, {{ a.technique | default(\"no technique\", true) | e }}, reported by {{ a.source_products | default([\"CrowdStrike\"], true) | join(\", \") | e }}<br><b>Host:</b> {{ h.hostname | e }}, {{ h.local_ip }}, {{ h.os_version | default(h.platform_name, true) | e }}, {{ vars.steps.Get_Host.data.online_state }}, {{ h.status }}<br><b>User:</b> {{ (a.user_name or h.last_login_user or \"unknown\") | e }}{% if logins %}; signed in lately: {{ logins | map(attribute=\"user_name\") | unique | join(\", \") | e }}{% endif %}<br><b>Other open alerts of the host:</b> {{ vars.others }}{% if vars.others | int > 0 %}: {{ vars.steps.Alerts_of_the_Host.data.alerts | rejectattr(\"composite_id\", \"equalto\", a.composite_id) | map(attribute=\"display_name\") | unique | join(\", \") | e }}{% endif %}<br>{% if a.sha256 %}<b>File:</b> {{ a.filename | default(\"\", true) | e }}, seen on {{ seen.host_count | default(\"an unknown number of\") }} hosts{% if seen.hosts %}: {{ seen.hosts | map(attribute=\"hostname\") | join(\", \") | e }}{% endif %}<br>{% endif %}<b>Ran within ten minutes of it:</b> {% if events.events is not defined %}could not be read; it needs Next-Gen SIEM{% elif not events.events %}nothing recorded{% else %}{% for e in events.events[:8] %}<br>- {{ (e.CommandLine or e.FileName) | string | truncate(160) | e }}{% endfor %}{% if events.events | length > 8 %}<br>and {{ events.events | length - 8 }} more{% endif %}{% endif %}<br><b>Open vulnerabilities being exploited:</b> {% if vulns.total is not defined %}could not be read{% else %}{{ vulns.total }}{% if vulns.total %}: {{ (vulns.vulnerabilities | map(attribute=\"cve.id\") | unique | list)[:5] | join(\", \") }}{% endif %}{% endif %}<br>"
               },
               "status": null,
               "top": "2200",
@@ -5339,7 +5339,7 @@
                     {
                       "option": "Add to Falcon",
                       "primary": true,
-                      "step_iri": "/api/3/workflow_steps/4119aea5-4b37-5ea2-b7d0-95851b7a7db1"
+                      "step_iri": "/api/3/workflow_steps/ad7e8147-f31a-584c-80c3-3182e24a5d78"
                     },
                     {
                       "option": "Only Report",
@@ -5366,41 +5366,28 @@
             },
             {
               "@type": "WorkflowStep",
-              "name": "Has New Hashes",
+              "name": "Group New",
               "description": null,
               "arguments": {
-                "conditions": [
-                  {
-                    "option": "some",
-                    "condition": "{{ vars.new_hashes | length > 0 }}",
-                    "step_iri": "/api/3/workflow_steps/473122bd-b70e-5d5f-81ce-c65e3892238c",
-                    "step_name": "Block Hashes"
-                  },
-                  {
-                    "option": "Else",
-                    "default": true,
-                    "step_iri": "/api/3/workflow_steps/618564f2-8e2e-5661-b536-98c2982a335a",
-                    "step_name": "Detect Others"
-                  }
-                ]
+                "groups": "{{ (([{\"values\": vars.new_hashes | join(\",\"), \"action\": \"Block\"}] if vars.new_hashes else []) + ([{\"values\": vars.new_others | join(\",\"), \"action\": \"Detect Only\"}] if vars.new_others else [])) | tojson }}"
               },
               "status": null,
               "top": "1420",
               "left": "200",
-              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "4119aea5-4b37-5ea2-b7d0-95851b7a7db1"
+              "uuid": "ad7e8147-f31a-584c-80c3-3182e24a5d78"
             },
             {
               "@type": "WorkflowStep",
-              "name": "Block Hashes",
+              "name": "Add New",
               "description": null,
               "arguments": {
                 "connector": "crowdstrike-falcon-v2",
                 "operation": "create_indicators",
                 "params": {
-                  "values": "{{ vars.new_hashes | join(\",\") }}",
-                  "action": "Block",
+                  "values": "{{ vars.item[\"values\"] }}",
+                  "action": "{{ vars.item[\"action\"] }}",
                   "severity": "High",
                   "source": "FortiSOAR",
                   "description": "{{ vars.origin }}"
@@ -5410,69 +5397,19 @@
                 "operationTitle": "Create Indicators",
                 "step_variables": [],
                 "pickFromTenant": false,
-                "config": ""
+                "config": "",
+                "for_each": {
+                  "item": "{{ vars.groups }}",
+                  "parallel": false,
+                  "condition": ""
+                }
               },
               "status": null,
               "top": "1550",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "473122bd-b70e-5d5f-81ce-c65e3892238c"
-            },
-            {
-              "@type": "WorkflowStep",
-              "name": "Has New Others",
-              "description": null,
-              "arguments": {
-                "conditions": [
-                  {
-                    "option": "some",
-                    "condition": "{{ vars.new_others | length > 0 }}",
-                    "step_iri": "/api/3/workflow_steps/618564f2-8e2e-5661-b536-98c2982a335a",
-                    "step_name": "Detect Others"
-                  },
-                  {
-                    "option": "Else",
-                    "default": true,
-                    "step_iri": "/api/3/workflow_steps/2689d53a-9a86-59d3-a25c-ddaf7aa02e67",
-                    "step_name": "Read Back"
-                  }
-                ]
-              },
-              "status": null,
-              "top": "1680",
-              "left": "200",
-              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
-              "group": null,
-              "uuid": "e2e88362-4064-5d48-b735-32f7564ffe6a"
-            },
-            {
-              "@type": "WorkflowStep",
-              "name": "Detect Others",
-              "description": null,
-              "arguments": {
-                "connector": "crowdstrike-falcon-v2",
-                "operation": "create_indicators",
-                "params": {
-                  "values": "{{ vars.new_others | join(\",\") }}",
-                  "action": "Detect Only",
-                  "severity": "High",
-                  "source": "FortiSOAR",
-                  "description": "{{ vars.origin }}"
-                },
-                "version": "1.0.5",
-                "name": "CrowdStrike Falcon v2",
-                "operationTitle": "Create Indicators",
-                "step_variables": [],
-                "pickFromTenant": false,
-                "config": ""
-              },
-              "status": null,
-              "top": "1810",
-              "left": "540",
-              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
-              "group": null,
-              "uuid": "618564f2-8e2e-5661-b536-98c2982a335a"
+              "uuid": "7419547f-3fdc-50e5-a009-2a09f7affb36"
             },
             {
               "@type": "WorkflowStep",
@@ -5493,8 +5430,8 @@
                 "config": ""
               },
               "status": null,
-              "top": "1940",
-              "left": "540",
+              "top": "1680",
+              "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
               "uuid": "2689d53a-9a86-59d3-a25c-ddaf7aa02e67"
@@ -5508,8 +5445,8 @@
                 "report": "<b>{{ vars.origin | e }}</b><br>{{ vars.findings }}Falcon now watches for {{ vars.steps.Read_Back.data.total }} of these {{ vars.known | length }} indicators; {{ (vars.new_hashes | length) + (vars.new_others | length) }} are new."
               },
               "status": null,
-              "top": "2070",
-              "left": "540",
+              "top": "1810",
+              "left": "200",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
               "uuid": "844d03db-dda3-50ef-84ab-81c59cfda1e1"
@@ -5580,7 +5517,7 @@
                 ]
               },
               "status": null,
-              "top": "2200",
+              "top": "1940",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
@@ -5603,7 +5540,7 @@
                 }
               },
               "status": null,
-              "top": "2330",
+              "top": "2070",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
@@ -5617,7 +5554,7 @@
                 "written": "no"
               },
               "status": null,
-              "top": "2330",
+              "top": "2070",
               "left": "880",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
@@ -5747,13 +5684,13 @@
             },
             {
               "@type": "WorkflowRoute",
-              "name": "Ask -> Has New Hashes",
-              "targetStep": "/api/3/workflow_steps/4119aea5-4b37-5ea2-b7d0-95851b7a7db1",
+              "name": "Ask -> Group New",
+              "targetStep": "/api/3/workflow_steps/ad7e8147-f31a-584c-80c3-3182e24a5d78",
               "sourceStep": "/api/3/workflow_steps/45519509-acb6-56be-a799-8b4de29971a9",
               "label": "Add to Falcon",
               "isExecuted": false,
               "group": null,
-              "uuid": "8a27dbb6-d8da-50fc-b2df-3f0851760fa2"
+              "uuid": "3a099f41-e174-58d7-b5de-15b7d0fa01b3"
             },
             {
               "@type": "WorkflowRoute",
@@ -5767,63 +5704,23 @@
             },
             {
               "@type": "WorkflowRoute",
-              "name": "Has New Hashes -> Block Hashes",
-              "targetStep": "/api/3/workflow_steps/473122bd-b70e-5d5f-81ce-c65e3892238c",
-              "sourceStep": "/api/3/workflow_steps/4119aea5-4b37-5ea2-b7d0-95851b7a7db1",
-              "label": "some",
-              "isExecuted": false,
-              "group": null,
-              "uuid": "dd419254-d2bf-5d41-a527-8149abe91469"
-            },
-            {
-              "@type": "WorkflowRoute",
-              "name": "Has New Hashes -> Detect Others",
-              "targetStep": "/api/3/workflow_steps/618564f2-8e2e-5661-b536-98c2982a335a",
-              "sourceStep": "/api/3/workflow_steps/4119aea5-4b37-5ea2-b7d0-95851b7a7db1",
-              "label": "Else",
-              "isExecuted": false,
-              "group": null,
-              "uuid": "0da66a4a-0985-5e45-b5ed-83a5b42b98e0"
-            },
-            {
-              "@type": "WorkflowRoute",
-              "name": "Block Hashes -> Has New Others",
-              "targetStep": "/api/3/workflow_steps/e2e88362-4064-5d48-b735-32f7564ffe6a",
-              "sourceStep": "/api/3/workflow_steps/473122bd-b70e-5d5f-81ce-c65e3892238c",
+              "name": "Group New -> Add New",
+              "targetStep": "/api/3/workflow_steps/7419547f-3fdc-50e5-a009-2a09f7affb36",
+              "sourceStep": "/api/3/workflow_steps/ad7e8147-f31a-584c-80c3-3182e24a5d78",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "1b8cc4ba-c9fc-5aa4-96b7-a758c0c3bf0d"
+              "uuid": "7a7aa5c5-cbbb-5cab-9c3d-c7f21da6197d"
             },
             {
               "@type": "WorkflowRoute",
-              "name": "Has New Others -> Detect Others",
-              "targetStep": "/api/3/workflow_steps/618564f2-8e2e-5661-b536-98c2982a335a",
-              "sourceStep": "/api/3/workflow_steps/e2e88362-4064-5d48-b735-32f7564ffe6a",
-              "label": "some",
-              "isExecuted": false,
-              "group": null,
-              "uuid": "0d8a09a2-0247-54b4-ad54-980e84c4dc3e"
-            },
-            {
-              "@type": "WorkflowRoute",
-              "name": "Has New Others -> Read Back",
+              "name": "Add New -> Read Back",
               "targetStep": "/api/3/workflow_steps/2689d53a-9a86-59d3-a25c-ddaf7aa02e67",
-              "sourceStep": "/api/3/workflow_steps/e2e88362-4064-5d48-b735-32f7564ffe6a",
-              "label": "Else",
-              "isExecuted": false,
-              "group": null,
-              "uuid": "29e180b1-f8ce-5730-be3d-a74068461682"
-            },
-            {
-              "@type": "WorkflowRoute",
-              "name": "Detect Others -> Read Back",
-              "targetStep": "/api/3/workflow_steps/2689d53a-9a86-59d3-a25c-ddaf7aa02e67",
-              "sourceStep": "/api/3/workflow_steps/618564f2-8e2e-5661-b536-98c2982a335a",
+              "sourceStep": "/api/3/workflow_steps/7419547f-3fdc-50e5-a009-2a09f7affb36",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "09133716-5049-5ce6-b2a4-8b89bb2565cd"
+              "uuid": "8d532422-96de-5f69-b625-a8728191d56e"
             },
             {
               "@type": "WorkflowRoute",
@@ -6193,7 +6090,7 @@
               "name": "No Such Analyst",
               "description": null,
               "arguments": {
-                "summary": "Falcon has no user {{ vars.input.params.owner }}. No case was opened."
+                "summary": "{% if vars.input.params.owner %}Falcon has no user {{ vars.input.params.owner }}.{% else %}Give the Falcon user who takes the case.{% endif %} No case was opened."
               },
               "status": null,
               "top": "770",
