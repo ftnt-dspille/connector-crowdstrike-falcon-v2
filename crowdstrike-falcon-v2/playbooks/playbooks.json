@@ -1460,7 +1460,7 @@
               "description": null,
               "arguments": {
                 "summary": "{% set a = vars.steps.Get_Alert.data.alerts[0] %}{% set h = vars.steps.Get_Host.data.host %}{{ a.severity_name | default(\"Unrated\", true) }} alert \"{{ a.display_name or a.name }}\" on {{ h.hostname }}, which is {{ vars.steps.Get_Host.data.online_state }} and has containment status {{ h.status }}. Other open alerts of the host: {{ vars.others }}. Next step: {{ vars.next_step }}",
-                "report": "{% set a = vars.steps.Get_Alert.data.alerts[0] %}{% set h = vars.steps.Get_Host.data.host %}{% set seen = vars.steps.Seen_Elsewhere.data | default({}, true) %}{% set events = vars.steps.Get_Events.data | default({}, true) %}{% set vulns = vars.steps.Get_Vulnerabilities.data | default({}, true) %}{% set logins = ((vars.steps.Get_Logins.data | default({}, true)).hosts | default([], true) | first | default({}, true)).recent_logins | default([], true) %}<b>Next step:</b> {{ vars.next_step | e }}</p><table><tr><td><b>Alert</b></td><td>{{ (a.display_name or a.name) | e }} ({{ a.severity_name | default(\"unrated\", true) }}), {{ a.tactic | default(\"no tactic\", true) | e }}, {{ a.technique | default(\"no technique\", true) | e }}, reported by {{ a.source_products | default([\"CrowdStrike\"], true) | join(\", \") | e }}</td></tr><tr><td><b>Host</b></td><td>{{ h.hostname | e }}, {{ h.local_ip }}, {{ h.os_version | default(h.platform_name, true) | e }}, {{ vars.steps.Get_Host.data.online_state }}, {{ h.status }}</td></tr><tr><td><b>User</b></td><td>{{ (a.user_name or h.last_login_user or \"unknown\") | e }}{% if logins %}; signed in lately: {{ logins | map(attribute=\"user_name\") | unique | join(\", \") | e }}{% endif %}</td></tr><tr><td><b>Other open alerts of the host</b></td><td>{{ vars.others }}{% if vars.others | int > 0 %}: {{ vars.steps.Alerts_of_the_Host.data.alerts | rejectattr(\"composite_id\", \"equalto\", a.composite_id) | map(attribute=\"display_name\") | unique | join(\", \") | e }}{% endif %}</td></tr>{% if a.sha256 %}<tr><td><b>File</b></td><td>{{ a.filename | default(\"\", true) | e }}, seen on {{ seen.host_count | default(\"an unknown number of\") }} hosts{% if seen.hosts %}: {{ seen.hosts | map(attribute=\"hostname\") | join(\", \") | e }}{% endif %}</td></tr>{% endif %}<tr><td><b>Ran within ten minutes of it</b></td><td>{% if events.events is not defined %}could not be read; it needs Next-Gen SIEM{% elif not events.events %}nothing recorded{% else %}{% for e in events.events[:8] %}{{ (e.CommandLine or e.FileName) | string | truncate(160) | e }}<br>{% endfor %}{% if events.events | length > 8 %}and {{ events.events | length - 8 }} more{% endif %}{% endif %}</td></tr><tr><td><b>Open vulnerabilities being exploited</b></td><td>{% if vulns.total is not defined %}could not be read{% else %}{{ vulns.total }}{% if vulns.total %}: {{ (vulns.vulnerabilities | map(attribute=\"cve.id\") | unique | list)[:5] | join(\", \") }}{% endif %}{% endif %}</td></tr></table><p>"
+                "report": "{% set a = vars.steps.Get_Alert.data.alerts[0] %}{% set h = vars.steps.Get_Host.data.host %}{% set seen = vars.steps.Seen_Elsewhere.data | default({}, true) %}{% set events = vars.steps.Get_Events.data | default({}, true) %}{% set vulns = vars.steps.Get_Vulnerabilities.data | default({}, true) %}{% set logins = ((vars.steps.Get_Logins.data | default({}, true)).hosts | default([], true) | first | default({}, true)).recent_logins | default([], true) %}<b>Next step:</b> {{ vars.next_step | e }}<br><br><b>Alert:</b> {{ (a.display_name or a.name) | e }} ({{ a.severity_name | default(\"unrated\", true) }}), {{ a.tactic | default(\"no tactic\", true) | e }}, {{ a.technique | default(\"no technique\", true) | e }}, reported by {{ a.source_products | default([\"CrowdStrike\"], true) | join(\", \") | e }}<br><b>Host:</b> {{ h.hostname | e }}, {{ h.local_ip }}, {{ h.os_version | default(h.platform_name, true) | e }}, {{ vars.steps.Get_Host.data.online_state }}, {{ h.status }}<br><b>User:</b> {{ (a.user_name or h.last_login_user or \"unknown\") | e }}{% if logins %}; signed in lately: {{ logins | map(attribute=\"user_name\") | unique | join(\", \") | e }}{% endif %}<br><b>Other open alerts of the host:</b> {{ vars.others }}{% if vars.others | int > 0 %}: {{ vars.steps.Alerts_of_the_Host.data.alerts | rejectattr(\"composite_id\", \"equalto\", a.composite_id) | map(attribute=\"display_name\") | unique | join(\", \") | e }}{% endif %}<br>{% if a.sha256 %}<b>File:</b> {{ a.filename | default(\"\", true) | e }}, seen on {{ seen.host_count | default(\"an unknown number of\") }} hosts{% if seen.hosts %}: {{ seen.hosts | map(attribute=\"hostname\") | join(\", \") | e }}{% endif %}<br>{% endif %}<b>Ran within ten minutes of it:</b> {% if events.events is not defined %}could not be read; it needs Next-Gen SIEM{% elif not events.events %}nothing recorded{% else %}{% for e in events.events[:8] %}<br>- {{ (e.CommandLine or e.FileName) | string | truncate(160) | e }}{% endfor %}{% if events.events | length > 8 %}<br>and {{ events.events | length - 8 }} more{% endif %}{% endif %}<br><b>Open vulnerabilities being exploited:</b> {% if vulns.total is not defined %}could not be read{% else %}{{ vulns.total }}{% if vulns.total %}: {{ (vulns.vulnerabilities | map(attribute=\"cve.id\") | unique | list)[:5] | join(\", \") }}{% endif %}{% endif %}<br>"
               },
               "status": null,
               "top": "2200",
@@ -5278,7 +5278,7 @@
               "arguments": {
                 "new_hashes": "{{ vars.known | selectattr(\"type\", \"in\", [\"sha256\", \"md5\"]) | map(attribute=\"value\") | reject(\"in\", vars.steps.Existing_Indicators.data.indicators | map(attribute=\"value\") | list) | list | tojson }}",
                 "new_others": "{{ vars.known | rejectattr(\"type\", \"in\", [\"sha256\", \"md5\"]) | map(attribute=\"value\") | reject(\"in\", vars.steps.Existing_Indicators.data.indicators | map(attribute=\"value\") | list) | list | tojson }}",
-                "findings": "<table><tr><td><b>Indicator</b></td><td><b>Seen on</b></td></tr>{% for k in vars.known | sort(attribute=\"host_count\", reverse=true) %}<tr><td>{{ k.value | e }}</td><td>{% if k.host_count %}{{ k.host_count }} {{ \"host\" if k.host_count == 1 else \"hosts\" }}{% if k.hosts %}: {{ (k.hosts | map(attribute=\"hostname\") | list)[:10] | join(\", \") | e }}{% endif %}{% else %}no host{% endif %}</td></tr>{% endfor %}</table>"
+                "findings": "{% for k in vars.known | sort(attribute=\"host_count\", reverse=true) %}{{ k.value | e }}: {% if k.host_count %}<b>seen on {{ k.host_count }} {{ \"host\" if k.host_count == 1 else \"hosts\" }}</b>{% if k.hosts %} ({{ (k.hosts | map(attribute=\"hostname\") | list)[:10] | join(\", \") | e }}){% endif %}{% else %}not seen{% endif %}<br>{% endfor %}"
               },
               "status": null,
               "top": "1030",
@@ -5317,13 +5317,13 @@
             {
               "@type": "WorkflowStep",
               "name": "Ask",
-              "description": "{{ vars.findings }}<p>Blocks {{ vars.new_hashes | length }} hashes and raises a detection for {{ vars.new_others | length }} domains and addresses, on all hosts.</p>",
+              "description": "<p>{{ vars.findings }}</p><p>Blocks {{ vars.new_hashes | length }} hashes and raises a detection for {{ vars.new_others | length }} domains and addresses, on all hosts.</p>",
               "arguments": {
                 "type": "DecisionBased",
                 "input": {
                   "schema": {
                     "title": "{{ vars.known | selectattr(\"host_count\", \"gt\", 0) | list | length }} of {{ vars.known | length }} indicators were seen. Watch for the new ones?",
-                    "description": "{{ vars.findings }}<p>Blocks {{ vars.new_hashes | length }} hashes and raises a detection for {{ vars.new_others | length }} domains and addresses, on all hosts.</p>",
+                    "description": "<p>{{ vars.findings }}</p><p>Blocks {{ vars.new_hashes | length }} hashes and raises a detection for {{ vars.new_others | length }} domains and addresses, on all hosts.</p>",
                     "inputVariables": []
                   }
                 },
@@ -5505,7 +5505,7 @@
               "description": null,
               "arguments": {
                 "summary": "{{ vars.origin }}: {{ vars.known | selectattr(\"host_count\", \"gt\", 0) | list | length }} of {{ vars.known | length }} indicators were seen on a host. Falcon now watches for {{ vars.steps.Read_Back.data.total }} of them; {{ (vars.new_hashes | length) + (vars.new_others | length) }} are new.",
-                "report": "<b>{{ vars.origin | e }}</b></p>{{ vars.findings }}<p>Falcon now watches for {{ vars.steps.Read_Back.data.total }} of these {{ vars.known | length }} indicators; {{ (vars.new_hashes | length) + (vars.new_others | length) }} are new."
+                "report": "<b>{{ vars.origin | e }}</b><br>{{ vars.findings }}Falcon now watches for {{ vars.steps.Read_Back.data.total }} of these {{ vars.known | length }} indicators; {{ (vars.new_hashes | length) + (vars.new_others | length) }} are new."
               },
               "status": null,
               "top": "2070",
@@ -5520,7 +5520,7 @@
               "description": null,
               "arguments": {
                 "summary": "{{ vars.origin }}: {{ vars.known | selectattr(\"host_count\", \"gt\", 0) | list | length }} of {{ vars.known | length }} indicators were seen on a host. Nothing was added to Falcon.",
-                "report": "<b>{{ vars.origin | e }}</b></p>{{ vars.findings }}<p>Nothing was added to Falcon."
+                "report": "<b>{{ vars.origin | e }}</b><br>{{ vars.findings }}Nothing was added to Falcon."
               },
               "status": null,
               "top": "1420",
@@ -5535,7 +5535,7 @@
               "description": null,
               "arguments": {
                 "summary": "{{ vars.origin }}: {{ vars.known | selectattr(\"host_count\", \"gt\", 0) | list | length }} of {{ vars.known | length }} indicators were seen on a host. Falcon has all of them already. Nothing was changed.",
-                "report": "<b>{{ vars.origin | e }}</b></p>{{ vars.findings }}<p>Falcon has all of these indicators already."
+                "report": "<b>{{ vars.origin | e }}</b><br>{{ vars.findings }}Falcon has all of these indicators already."
               },
               "status": null,
               "top": "1290",
@@ -9885,8 +9885,7 @@
               "name": "Summary",
               "description": null,
               "arguments": {
-                "summary": "{{ vars.ranking | length }} vulnerabilities that are being exploited are open on {{ vars.steps.Get_Exploited.data.vulnerabilities | map(attribute=\"host_info.hostname\") | unique | list | length }} hosts. Fix first: {% for r in vars.ranking[:3] %}{{ r.cve }} ({{ r.count }} {{ \"host\" if r.count == 1 else \"hosts\" }}){{ \", \" if not loop.last }}{% endfor %}. The task \"{{ vars.steps.Open_Task.name }}\" has the list.{% if vars.steps.Get_Exploited.data.total | int > 1000 %} Only the first 1000 of {{ vars.steps.Get_Exploited.data.total }} findings were ranked.{% endif %}",
-                "report": "<b>Fix these first</b></p>{{ vars.table }}<p>The task \"{{ vars.steps.Open_Task.name }}\" has this list."
+                "summary": "{{ vars.ranking | length }} vulnerabilities that are being exploited are open on {{ vars.steps.Get_Exploited.data.vulnerabilities | map(attribute=\"host_info.hostname\") | unique | list | length }} hosts. Fix first: {% for r in vars.ranking[:3] %}{{ r.cve }} ({{ r.count }} {{ \"host\" if r.count == 1 else \"hosts\" }}){{ \", \" if not loop.last }}{% endfor %}. The task \"{{ vars.steps.Open_Task.name }}\" has the list.{% if vars.steps.Get_Exploited.data.total | int > 1000 %} Only the first 1000 of {{ vars.steps.Get_Exploited.data.total }} findings were ranked.{% endif %}"
               },
               "status": null,
               "top": "900",
@@ -9900,8 +9899,7 @@
               "name": "Nothing to Fix",
               "description": null,
               "arguments": {
-                "summary": "No open vulnerability that is known to be exploited. No task was opened.",
-                "report": "No open vulnerability that is known to be exploited. No task was opened."
+                "summary": "No open vulnerability that is known to be exploited. No task was opened."
               },
               "status": null,
               "top": "510",
@@ -9949,7 +9947,7 @@
                   ],
                   "type": "/api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b",
                   "thread": false,
-                  "content": "<p>{{ vars.report }}</p>",
+                  "content": "<p>{{ vars.summary | e }}</p>",
                   "records": "{{ vars.input.records[0][\"@id\"] }}"
                 }
               },
