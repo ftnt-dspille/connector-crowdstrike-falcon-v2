@@ -162,6 +162,16 @@ def _name(row, *path):
     return '' if row is None else row
 
 
+def _first(row, *keys):
+    """The first value found under any of the keys, whether it is a list or a single value."""
+    for key in keys:
+        value = row.get(key)
+        value = value[0] if isinstance(value, list) and value else value
+        if value:
+            return value
+    return ''
+
+
 def _flat(alert):
     """One alert with the fields an ingestion maps, always present and never nested. The whole alert is in `raw`."""
     device = alert.get('device') if isinstance(alert.get('device'), dict) else {}
@@ -173,6 +183,9 @@ def _flat(alert):
                 'host_ip': _name(device, 'local_ip'), 'host_external_ip': _name(device, 'external_ip'), 'host_mac': _name(device, 'mac_address'),
                 'host_platform': _name(device, 'platform_name'), 'created_epoch': epoch(alert.get('created_timestamp')),
                 'seen_epoch': epoch(alert.get('timestamp') or alert.get('created_timestamp')), 'raw': alert})
+    if not device:  # alerts of other vendors have no device, only the addresses and names of the source
+        out['hostname'] = _first(alert, 'source_hosts', 'host_names')
+        out['host_ip'] = _first(alert, 'source_endpoint_address_ip4', 'local_address_ip4', 'source_ips')
     return out
 
 
@@ -411,7 +424,8 @@ def find_hosts_by_indicator(config, params):
     count = (counts[0].get('device_count') or 0) if counts else 0
     ids = (_nothing_seen(lambda: falcon.call('GET', '/iocs/queries/indicators/devices/v1', dict(ask, limit=limit), scope='IOC Management: READ')).get('resources')
            or []) if count else []
-    hosts = (_hosts(falcon, ids).get('resources') or []) if ids else []
+    # Falcon remembers hosts that were removed since, and answers 404 when none of them is left.
+    hosts = (_nothing_seen(lambda: _hosts(falcon, ids)).get('resources') or []) if ids else []
     return {'type': kind, 'value': value, 'host_count': count, 'host_ids': ids, 'hosts': hosts}
 
 

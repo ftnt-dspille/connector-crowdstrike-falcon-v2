@@ -1,12 +1,13 @@
 # CrowdStrike Falcon v2 for FortiSOAR
 
-Version 1.0.3. 35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search,
+Version 1.0.4. 35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search,
 scheduled ingestion of alerts, and 12 use-case playbooks. Written from scratch on CrowdStrike's public API reference. It installs beside the
 CrowdStrike Falcon connector that ships with FortiSOAR.
 
 **Status.** Every operation is tested against a mock of the Falcon API that keeps its state. Every playbook and the ingestion ran on a
-FortiSOAR against that mock, each with a working case and a refused one. Nothing has run against a real Falcon tenant yet;
-[docs/research.md](docs/research.md) lists what to check there.
+FortiSOAR against that mock, each with a working case and a refused one. On a real Falcon tenant the
+searches and look-ups work. Changes, real time response commands, scans, processes, cases and quarantined files are not tested there yet;
+[docs/research.md](docs/research.md) lists what is left to check.
 
 ## What it covers
 

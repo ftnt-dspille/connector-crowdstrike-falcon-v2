@@ -11,7 +11,7 @@
   "data": [
     {
       "@type": "WorkflowCollection",
-      "name": "Sample - CrowdStrike Falcon v2 - 1.0.3",
+      "name": "Sample - CrowdStrike Falcon v2 - 1.0.4",
       "description": "Use-case playbooks for the CrowdStrike Falcon v2 connector. Each does one job end to end, asks a person before it cuts off, blocks, releases or deletes something, reads back what it changed, and writes a plain-language summary. The playbooks whose names start with > are the data ingestion; the Data Ingestion wizard copies them.",
       "visible": true,
       "image": null,
@@ -387,7 +387,7 @@
                   "max_alerts": "{{ (vars.max_items | int) + 1 }}"
                 },
                 "mock_result": "{\n  \"data\": {\n    \"alerts\": [\n      {\n        \"composite_id\": \"00000000000000000000000000000000:ind:00000000000000000000000000000001:1000000001-1-1000001\",\n        \"display_name\": \"Office Started Hidden PowerShell\",\n        \"description\": \"Word started PowerShell with a hidden window and an encoded command.\",\n        \"severity\": 70,\n        \"severity_name\": \"High\",\n        \"status\": \"new\",\n        \"product\": \"epp\",\n        \"type\": \"ldt\",\n        \"tactic\": \"Execution\",\n        \"tactic_id\": \"TA0002\",\n        \"technique\": \"PowerShell\",\n        \"technique_id\": \"T1059.001\",\n        \"objective\": \"Follow Through\",\n        \"scenario\": \"suspicious_activity\",\n        \"filename\": \"powershell.exe\",\n        \"filepath\": \"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\",\n        \"cmdline\": \"powershell.exe -WindowStyle Hidden -EncodedCommand <removed>\",\n        \"sha256\": \"0000000000000000000000000000000000000000000000000000000000000000\",\n        \"md5\": \"\",\n        \"user_name\": \"j.doe\",\n        \"falcon_host_link\": \"https://falcon.crowdstrike.com/\",\n        \"created_timestamp\": \"2026-01-01T00:00:00Z\",\n        \"updated_timestamp\": \"2026-01-01T00:00:00Z\",\n        \"host_id\": \"00000000000000000000000000000001\",\n        \"hostname\": \"wks-0142\",\n        \"host_ip\": \"192.0.2.21\",\n        \"host_external_ip\": \"198.51.100.10\",\n        \"host_mac\": \"02-00-5e-10-00-01\",\n        \"host_platform\": \"Windows\",\n        \"created_epoch\": 1767225600,\n        \"seen_epoch\": 1767225600,\n        \"raw\": {}\n      }\n    ]\n  }\n}\n",
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Fetch Alerts",
                 "step_variables": [],
@@ -1100,7 +1100,7 @@
                   "alert_ids": "{{ vars.input.params.alert_id | default(\"\", true) | trim }}"
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Alerts",
                 "step_variables": [],
@@ -1151,7 +1151,7 @@
                 "params": {
                   "host": "{{ vars.steps.Get_Alert.data.alerts[0].device.device_id }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Host",
                 "step_variables": [],
@@ -1177,7 +1177,7 @@
                   "kind": "Logins",
                   "limit": 10
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Host History",
                 "step_variables": [],
@@ -1228,7 +1228,7 @@
                 "params": {
                   "value": "{{ vars.steps.Get_Alert.data.alerts[0].sha256 }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Find Hosts by Indicator",
                 "step_variables": [],
@@ -1254,7 +1254,7 @@
                   "host": "{{ vars.steps.Get_Host.data.host.device_id }}"
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Processes",
                 "step_variables": [],
@@ -1282,7 +1282,7 @@
                   "limit": 50
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Events",
                 "step_variables": [],
@@ -1309,7 +1309,7 @@
                   "limit": 100
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Vulnerabilities",
                 "step_variables": [],
@@ -1564,7 +1564,7 @@
                   "host": "{{ vars.input.params.host | default(\"\", true) | trim }}"
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Host",
                 "step_variables": [],
@@ -1694,7 +1694,7 @@
                   "hosts": "{{ vars.steps.Get_Host.data.host.device_id }}",
                   "wait_seconds": 120
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Contain Hosts",
                 "step_variables": [],
@@ -1718,7 +1718,7 @@
                 "params": {
                   "host": "{{ vars.steps.Get_Host.data.host.device_id }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Host",
                 "step_variables": [],
@@ -1979,7 +1979,7 @@
                   "host": "{{ vars.input.params.host | default(\"\", true) | trim }}"
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Host",
                 "step_variables": [],
@@ -2032,7 +2032,7 @@
                   "file_paths": "{{ vars.input.params.paths | default(\"\", true) | trim }}",
                   "description": "Before lifting the containment"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Start Scan",
                 "step_variables": [],
@@ -2057,7 +2057,7 @@
                   "scan_id": "{{ vars.steps.Start_Scan.data.scan_id }}",
                   "wait_seconds": 1800
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Scan",
                 "step_variables": [],
@@ -2181,7 +2181,7 @@
                   "hosts": "{{ vars.steps.Get_Host.data.host.device_id }}",
                   "wait_seconds": 120
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Lift Containment",
                 "step_variables": [],
@@ -2462,7 +2462,7 @@
                   "value": "{{ vars.input.params.sha256 | default(\"\", true) | trim }}"
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Find Hosts by Indicator",
                 "step_variables": [],
@@ -2513,7 +2513,7 @@
                 "params": {
                   "values": "{{ vars.steps.Where_Seen.data.value }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Indicators",
                 "step_variables": [],
@@ -2640,7 +2640,7 @@
                   "applies_to": "All Hosts",
                   "comment": "{{ vars.input.params.why | default(\"\", true) | trim }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Update Indicators",
                 "step_variables": [],
@@ -2668,7 +2668,7 @@
                   "source": "FortiSOAR",
                   "description": "{{ vars.input.params.why | default(\"\", true) | trim }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Create Indicators",
                 "step_variables": [],
@@ -2692,7 +2692,7 @@
                 "params": {
                   "values": "{{ vars.steps.Where_Seen.data.value }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Indicators",
                 "step_variables": [],
@@ -2960,7 +2960,7 @@
                 "params": {
                   "values": "{{ vars.input.params.value | default(\"\", true) | trim }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Indicators",
                 "step_variables": [],
@@ -3084,7 +3084,7 @@
                   "indicator_ids": "{{ vars.steps.Find_Indicator.data.indicators[0].id }}",
                   "comment": "{{ vars.steps.Ask.input.reason }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Delete Indicators",
                 "step_variables": [],
@@ -3108,7 +3108,7 @@
                 "params": {
                   "values": "{{ vars.steps.Find_Indicator.data.indicators[0].value }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Indicators",
                 "step_variables": [],
@@ -3347,7 +3347,7 @@
                   "keep_session": true
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Run Command on Host",
                 "step_variables": [],
@@ -3400,7 +3400,7 @@
                   "command": "netstat",
                   "keep_session": true
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Run Command on Host",
                 "step_variables": [],
@@ -3425,7 +3425,7 @@
                   "session_id": "{{ vars.steps.List_Processes.data.session_id }}"
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Close Session",
                 "step_variables": [],
@@ -3451,7 +3451,7 @@
                   "path": "{{ vars.input.params.path | default(\"\", true) | trim }}"
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get File from Host",
                 "step_variables": [],
@@ -3664,7 +3664,7 @@
                   "kind": "Custom Scripts",
                   "name": "{{ vars.input.params.script_name | default(\"\", true) | trim }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "List Response Scripts and Files",
                 "step_variables": [],
@@ -3791,7 +3791,7 @@
                   "wait_seconds": 60
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Run Command on Host",
                 "step_variables": [],
@@ -3851,7 +3851,7 @@
                   "session_id": "{{ vars.steps.Run_Script.data.session_id }}",
                   "wait_seconds": 60
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Command Result",
                 "step_variables": [],
@@ -4147,7 +4147,7 @@
                   "filter": "status:['new','in_progress','reopened']",
                   "limit": 100
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Alerts",
                 "step_variables": [],
@@ -4171,7 +4171,7 @@
                 "params": {
                   "email": "{{ vars.input.params.owner | default(\"\", true) | trim }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "List Users",
                 "step_variables": [],
@@ -4233,7 +4233,7 @@
                   "assigned_to": "{{ vars.steps.Find_Owner.data.users[0].uuid }}",
                   "tags": "fortisoar"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Create Case",
                 "step_variables": [],
@@ -4260,7 +4260,7 @@
                   "assigned_to": "{{ vars.steps.Find_Owner.data.users[0].uuid }}",
                   "comment": "Case {{ vars.steps.Open_Case.data.case_id }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Update Alerts",
                 "step_variables": [],
@@ -4284,7 +4284,7 @@
                 "params": {
                   "case_id": "{{ vars.steps.Open_Case.data.case_id }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Case",
                 "step_variables": [],
@@ -4531,7 +4531,7 @@
                   "case_id": "{{ vars.input.params.case_id | default(\"\", true) | trim }}"
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Case",
                 "step_variables": [],
@@ -4596,7 +4596,7 @@
                   "status": "Closed",
                   "comment": "{{ vars.input.params.outcome | default(\"\", true) | trim }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Update Alerts",
                 "step_variables": [],
@@ -4622,7 +4622,7 @@
                   "status": "Closed",
                   "comment": "{{ vars.input.params.outcome | default(\"\", true) | trim }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Update Case",
                 "step_variables": [],
@@ -4646,7 +4646,7 @@
                 "params": {
                   "filter": "id:'{{ vars.steps.Get_Case.data.case.id }}'+status:'closed'"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Cases",
                 "step_variables": [],
@@ -4885,7 +4885,7 @@
                   "sha256": "{{ vars.input.params.sha256 | default(\"\", true) | trim }}",
                   "state": "Quarantined"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Quarantined Files",
                 "step_variables": [],
@@ -4936,7 +4936,7 @@
                 "params": {
                   "values": "{{ vars.steps.Find_File.data.files[0].sha256 }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Indicators",
                 "step_variables": [],
@@ -5061,7 +5061,7 @@
                   "action": "Allow",
                   "comment": "{{ vars.steps.Ask.input.reason }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Update Indicators",
                 "step_variables": [],
@@ -5088,7 +5088,7 @@
                   "source": "FortiSOAR",
                   "description": "{{ vars.steps.Ask.input.reason }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Create Indicators",
                 "step_variables": [],
@@ -5114,7 +5114,7 @@
                   "action": "Release",
                   "comment": "{{ vars.steps.Ask.input.reason }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Update Quarantined Files",
                 "step_variables": [],
@@ -5138,7 +5138,7 @@
                 "params": {
                   "sha256": "{{ vars.steps.Find_File.data.files[0].sha256 }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Quarantined Files",
                 "step_variables": [],
@@ -5433,7 +5433,7 @@
                   "host": "{{ vars.input.params.host | default(\"\", true) | trim }}"
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Host",
                 "step_variables": [],
@@ -5457,7 +5457,7 @@
                 "params": {
                   "name": "{{ vars.input.params.group | default(\"\", true) | trim }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "List Host Groups",
                 "step_variables": [],
@@ -5516,7 +5516,7 @@
                   "action": "Add",
                   "hosts": "{{ vars.steps.Get_Host.data.host.device_id }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Update Host Group",
                 "step_variables": [],
@@ -5542,7 +5542,7 @@
                   "action": "Add",
                   "tags": "{{ vars.input.params.tag | default(\"\", true) | trim }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Update Host Tags",
                 "step_variables": [],
@@ -5566,7 +5566,7 @@
                 "params": {
                   "host": "{{ vars.steps.Get_Host.data.host.device_id }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Get Host",
                 "step_variables": [],
@@ -5796,7 +5796,7 @@
                   "minimum_severity": "High",
                   "limit": 100
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Alerts",
                 "step_variables": [],
@@ -5822,7 +5822,7 @@
                   "limit": 100
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Cases",
                 "step_variables": [],
@@ -5847,7 +5847,7 @@
                   "containment": "Contained",
                   "limit": 100
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Hosts",
                 "step_variables": [],
@@ -5872,7 +5872,7 @@
                   "last_seen_before": "7d",
                   "limit": 100
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Hosts",
                 "step_variables": [],
@@ -5899,7 +5899,7 @@
                   "limit": 100
                 },
                 "ignore_errors": true,
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Search Vulnerabilities",
                 "step_variables": [],
@@ -5925,7 +5925,7 @@
                   "path": "/devices/queries/devices/v1",
                   "query": "{{ {\"limit\": 1} }}"
                 },
-                "version": "1.0.3",
+                "version": "1.0.4",
                 "name": "CrowdStrike Falcon v2",
                 "operationTitle": "Call Any Falcon API",
                 "step_variables": [],

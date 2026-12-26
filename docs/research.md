@@ -28,7 +28,7 @@ The Incidents API is no longer in the API reference, and the SDK says it was to 
 ## Verify on a real tenant
 
 - Each operation with only the scopes in `permissions.md`, and the 403 without them.
-- The fields of a case, a case comment, the login history and the address history: their shapes in the output schemas come from the mock.
+- The fields of a case, a case comment and one login in the login history: their shapes in the output schemas come from the mock.
 - The field names that filters use on cases (`name`, `tags`, `created_timestamp`) and on quarantined files (`date_updated`).
 - A command with a long output, a queued command, and a large file.
 - Whether a scan reports the states `completed`, `failed`, `canceled`.

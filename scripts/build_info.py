@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '1.0.3'
+VERSION = '1.0.4'
 SCOPES = json.loads((ROOT / 'scripts/scopes.json').read_text())
 SCHEMAS = ROOT / 'scripts/output_schemas.json'
 SCHEMAS = json.loads(SCHEMAS.read_text()) if SCHEMAS.exists() else {}
@@ -230,7 +230,7 @@ def info():
                    'output_schema': SCHEMAS.get(n, {})} for n, o in OPERATIONS.items()]
     out = {'name': 'crowdstrike-falcon-v2', 'label': 'CrowdStrike Falcon v2', 'version': VERSION,
            'description': 'Works with alerts, hosts, cases, custom indicators, real time response, quarantine, scans, vulnerabilities and event search of CrowdStrike Falcon. '
-                          'Status: every operation is tested against a mock of the Falcon API. Not live-tested: no operation has run against a real Falcon tenant yet.',
+                          'Status: every operation is tested against a mock of the Falcon API. Live-tested on a real Falcon tenant: the searches and look-ups. Not live-tested: changes, real time response commands, scans, processes, cases and quarantined files.',
            'publisher': 'Community', 'cs_approved': False, 'cs_compatible': True, 'category': 'Endpoint Security', 'icon_small_name': 'crowdstrike-falcon-v2_small.png',
            'icon_large_name': 'crowdstrike-falcon-v2_large.png', 'help_online': 'https://developer.crowdstrike.com/api-reference/overview/',
            'configuration': {'fields': CONFIGURATION}, 'operations': operations}

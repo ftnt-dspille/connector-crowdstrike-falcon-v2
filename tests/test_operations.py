@@ -357,3 +357,22 @@ def test_users_lists_and_any_call(run, config):
     for bad in ('https://example.com/x', '//example.com/x', '/x?y=1'):
         with pytest.raises(Error, match='Path starts with'):
             run('call_api', path=bad)
+
+
+def test_hosts_removed_since_do_not_hide_who_saw_an_indicator(monkeypatch):
+    client = part('client')
+
+    def call(self, method, path, *rest, **more):
+        if path == '/devices/entities/devices/v2':
+            raise client.FalconError('No matching device found', 404)
+        return {'resources': [{'device_count': 1}] if 'aggregates' in path else ['a' * 32]}
+    monkeypatch.setattr(client.Falcon, 'call', call)
+    config = {'cloud': 'US-2', 'client_id': 'demo', 'client_secret': 'not-a-secret'}
+    seen = part('operations').find_hosts_by_indicator(config, {'value': '192.0.2.8'})
+    assert seen['host_count'] == 1 and seen['host_ids'] == ['a' * 32] and seen['hosts'] == []
+
+
+def test_an_alert_of_another_vendor_names_its_source():
+    flat = part('operations')._flat({'composite_id': 'x', 'product': 'thirdparty', 'source_hosts': ['fw-01'], 'source_endpoint_address_ip4': '192.0.2.7'})
+    assert (flat['hostname'], flat['host_ip'], flat['host_id']) == ('fw-01', '192.0.2.7', '')
+    assert part('operations')._flat({'composite_id': 'x', 'source_hosts': []})['hostname'] == ''
