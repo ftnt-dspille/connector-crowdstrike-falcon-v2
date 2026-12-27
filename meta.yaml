@@ -3,7 +3,7 @@ summary: Investigates CrowdStrike alerts, isolates hosts, blocks files, collects
 description: |
   35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search. It brings alerts in on a schedule and comes with 21 use-case playbooks that start from the open alert and write their result on it. Written from scratch on CrowdStrike's public API reference. It installs beside the CrowdStrike Falcon connector that ships with FortiSOAR.
 
-  **Searches, indicators and alert tags tested on a real Falcon tenant, the rest on a mock.** The searches and look-ups of alerts, hosts, indicators, response files, vulnerabilities, users and events ran against a real tenant. Cases, quarantined files, processes and scans are not proven there. Creating, editing and deleting an indicator and adding and removing the tag of an alert ran against it too. Every other change, the scheduled ingestion and every playbook ran only against a mock of the Falcon API that keeps its state.
+  **Searches, indicators, alert tags and host containment tested on a real Falcon tenant, the rest on a mock.** The searches and look-ups of alerts, hosts, indicators, response files, vulnerabilities, users and events ran against a real tenant. Cases, quarantined files, processes and scans are not proven there. Creating, editing and deleting an indicator and adding and removing the tag of an alert ran against it too, and so did containing a Linux test host and lifting the containment. Every other change, the scheduled ingestion and every playbook ran only against a mock of the Falcon API that keeps its state.
 
   ## Set up
 
