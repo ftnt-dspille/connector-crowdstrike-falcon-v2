@@ -294,6 +294,36 @@ class Users(Model):
     users: List[User]
 
 
+class Workflows(Model):
+    total: int
+    workflows: List[Dict[str, Any]]
+
+
+class WorkflowRun(Model):
+    execution_id: str
+    workflow: Optional[str]
+    status: str
+    finished: bool
+    succeeded: bool
+    output: Dict[str, Any]
+    message: str
+    failed_actions: List[str]
+    can_retry: bool
+    run: Dict[str, Any]
+
+
+class WorkflowRuns(Model):
+    total: int
+    looked_at: int
+    failed: int
+    runs: List[Dict[str, Any]]
+
+
+class WorkflowChange(Model):
+    was_enabled: bool
+    workflow: Dict[str, Any]
+
+
 OPERATION_MODELS = {
     'search_alerts': Alerts, 'get_alerts': Alerts, 'update_alerts': Updated, 'fetch_alerts': FlatAlerts,
     'search_hosts': Hosts, 'get_host': Host, 'get_host_history': HostHistory, 'contain_hosts': Containment, 'lift_containment': Containment,
@@ -303,5 +333,6 @@ OPERATION_MODELS = {
     'run_command': CommandOutput, 'get_command_result': CommandOutput, 'get_file': HostFile, 'run_script': ScriptRun, 'triage_host': Triage, 'find_on_hosts': LiveSearch, 'clean_up_host': CleanUp, 'list_response_files': ResponseFiles, 'close_session': Closed,
     'search_quarantined_files': QuarantinedFiles, 'update_quarantined_files': Updated, 'start_scan': ScanStarted, 'get_scan': ScanState,
     'search_vulnerabilities': Vulnerabilities, 'search_cases': Cases, 'get_case': CaseDetail, 'create_case': CaseChange, 'update_case': CaseChange,
-    'search_events': Events, 'list_users': Users, 'call_api': Model,
+    'search_events': Events, 'list_users': Users, 'list_workflows': Workflows, 'start_workflow': WorkflowRun, 'get_workflow_run': WorkflowRun, 'list_workflow_runs': WorkflowRuns,
+    'update_workflow_run': WorkflowRun, 'update_workflow': WorkflowChange, 'call_api': Model,
 }

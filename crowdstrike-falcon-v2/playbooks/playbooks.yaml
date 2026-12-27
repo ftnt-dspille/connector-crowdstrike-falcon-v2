@@ -1,5 +1,5 @@
 # Source of the sample playbook collection. Build playbooks.json with scripts/build_playbooks.sh.
-collection: Sample - CrowdStrike Falcon v2 - 1.0.20
+collection: Sample - CrowdStrike Falcon v2 - 1.0.21
 description: 'Use-case playbooks for the CrowdStrike Falcon v2 connector. Each does one job end to end, asks a person before it cuts off, blocks, releases or deletes something, reads back what it changed, and writes a plain-language summary.'
 visible: true
 playbooks:
@@ -2342,6 +2342,383 @@ playbooks:
     type: set_variable
     vars:
       summary: 'Give a script and at least one host. Nothing was run.'
+      table: ''
+    next: Started from an Alert
+  - name: Started from an Alert
+    type: decision
+    conditions:
+    - display: an alert is open
+      when: '{{ vars.input.records | default([], true) | length > 0 }}'
+      next: Write on the Alert
+    default: Done
+  - name: Write on the Alert
+    type: set_variable
+    vars:
+      written: 'yes'
+    message:
+      content: '<p>{{ vars.summary | e }}</p>{{ vars.table }}'
+      record: '{{ vars.input.records[0]["@id"] }}'
+      tags: [crowdstrike]
+  - name: Done
+    type: set_variable
+    vars:
+      written: 'no'
+
+- name: 'Run: Start a Falcon Workflow'
+  description: 'Problem: your team has built an automation in CrowdStrike Fusion, and the analyst has to change consoles to start it. Name the workflow; its inputs are filled from the open alert where the names fit (host, user, message), and you can give the others. After a yes it runs in Falcon, and its result and any failed action come back on the alert. A workflow that is switched off or that starts by itself is refused.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Run: Start a Falcon Workflow'
+    requires_record: false
+    inputVariables:
+    - {name: workflow_name, label: 'Workflow: its exact name in Falcon', formType: text}
+    - {name: workflow_inputs, label: 'Inputs as JSON, such as {"message": "hello"} (empty: from the alert)', formType: textarea}
+    next: Find Workflow
+  - name: Find Workflow
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: list_workflows
+    params:
+      name: '{{ vars.input.params.workflow_name | default("", true) | trim }}'
+      limit: 2
+    ignore_errors: true
+    next: Can Start
+  - name: Can Start
+    type: decision
+    conditions:
+    - display: it is on and can be started
+      when: '{{ (vars.input.params.workflow_name | default("", true) | trim | length > 0) and ((vars.steps.Find_Workflow.data.workflows | default([], true)) | length == 1) and ((vars.steps.Find_Workflow.data.workflows | default([], true))[0].enabled == true) and ((vars.steps.Find_Workflow.data.workflows | default([], true))[0].on_demand == true) }}'
+      next: Fill Inputs
+    default: Cannot Start
+  - name: Fill Inputs
+    type: set_variable
+    vars:
+      given: '{% set typed = vars.input.params.workflow_inputs | default("{}", true) %}{% set typed = (typed | from_json) if typed is string else typed %}{% set a = (vars.input.records | default([], true) | first | default({}, true)) %}{% set known = {"host_name": a.hostName, "hostname": a.hostName, "device_id": a.deviceUID, "user_name": a.userName, "username": a.userName, "message": a.name, "title": a.name} %}{% set out = {} %}{% for k in vars.steps.Find_Workflow.data.workflows[0].inputs %}{% if typed[k] %}{% set _ = out.update({k: typed[k]}) %}{% elif known[k] %}{% set _ = out.update({k: known[k]}) %}{% endif %}{% endfor %}{{ out | tojson }}'
+    next: Has Inputs
+  - name: Has Inputs
+    type: decision
+    conditions:
+    - display: nothing is missing
+      when: '{% set out = [] %}{% for k in vars.steps.Find_Workflow.data.workflows[0].required_inputs %}{% if not vars.given[k] %}{% set _ = out.append(k) %}{% endif %}{% endfor %}{{ out | length == 0 }}'
+      next: Ask
+    default: Input Missing
+  - name: Ask
+    type: manual_input
+    title: 'Start "{{ vars.steps.Find_Workflow.data.workflows[0].name | truncate(80) }}" in Falcon?'
+    description: '<p>{{ vars.steps.Find_Workflow.data.workflows[0].description | default("", true) | truncate(500) | e }}</p><p>Inputs:</p><ul>{% for k, v in vars.given.items() %}<li><b>{{ k | e }}</b>: {{ v | string | truncate(300) | e }}</li>{% endfor %}</ul>'
+    options:
+    - {display: Start, primary: true, next: Start Workflow}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Start Workflow
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: start_workflow
+    params:
+      workflow: '{{ vars.steps.Find_Workflow.data.workflows[0].id }}'
+      inputs: '{{ vars.given }}'
+      wait_seconds: 60
+    ignore_errors: true
+    next: Started
+  - name: Started
+    type: decision
+    conditions:
+    - display: Falcon gave the run a number
+      when: '{{ (vars.steps.Start_Workflow.data.execution_id | default("", true) | length) > 0 }}'
+      next: Wait for the End
+    default: Not Started
+  - name: Wait for the End
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_workflow_run
+    params:
+      execution_id: '{{ vars.steps.Start_Workflow.data.execution_id }}'
+      wait_seconds: 600
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: '{% if vars.steps.Wait_for_the_End.data.succeeded %}The workflow "{{ vars.steps.Wait_for_the_End.data.workflow }}" ran in Falcon and completed.{% elif vars.steps.Wait_for_the_End.data.finished %}The workflow "{{ vars.steps.Wait_for_the_End.data.workflow }}" ended as {{ vars.steps.Wait_for_the_End.data.status }}. {{ vars.steps.Wait_for_the_End.data.message }}{% if vars.steps.Wait_for_the_End.data.can_retry %} It can be retried with "Fix: Retry Failed Falcon Workflow Runs".{% endif %}{% else %}The workflow "{{ vars.steps.Wait_for_the_End.data.workflow }}" is still running after ten minutes. Run ID: {{ vars.steps.Wait_for_the_End.data.execution_id }}.{% endif %} Reason: {{ vars.steps.Ask.input.reason }}'
+      table: '{% if vars.steps.Wait_for_the_End.data.output or vars.steps.Wait_for_the_End.data.failed_actions %}<ul>{% for k, v in vars.steps.Wait_for_the_End.data.output.items() %}<li><b>{{ k | e }}</b>: {{ v | string | truncate(400) | e }}</li>{% endfor %}{% for a in vars.steps.Wait_for_the_End.data.failed_actions %}<li>Failed action: {{ a | e }}</li>{% endfor %}</ul>{% endif %}'
+    next: Started from an Alert
+  - name: Not Started
+    type: set_variable
+    vars:
+      summary: 'Falcon did not start the workflow. The step Start Workflow says why.'
+      table: ''
+    next: Started from an Alert
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: 'The workflow was not started. Reason: {{ vars.steps.Ask.input.reason }}'
+      table: ''
+    next: Started from an Alert
+  - name: Input Missing
+    type: set_variable
+    vars:
+      summary: 'The workflow needs these inputs: {{ vars.steps.Find_Workflow.data.workflows[0].required_inputs | join(", ") }}. The alert does not have all of them, so give them as JSON. Nothing was started.'
+      table: ''
+    next: Started from an Alert
+  - name: Cannot Start
+    type: set_variable
+    vars:
+      summary: '{% if (vars.steps.Find_Workflow.data.workflows | default([], true)) | length != 1 %}Falcon has no workflow with exactly this name.{% elif not (vars.steps.Find_Workflow.data.workflows | default([], true))[0].enabled %}The workflow is switched off in Falcon.{% else %}The workflow starts by itself in Falcon and has no on-demand trigger.{% endif %} Nothing was started.'
+      table: ''
+    next: Started from an Alert
+  - name: Started from an Alert
+    type: decision
+    conditions:
+    - display: an alert is open
+      when: '{{ vars.input.records | default([], true) | length > 0 }}'
+      next: Write on the Alert
+    default: Done
+  - name: Write on the Alert
+    type: set_variable
+    vars:
+      written: 'yes'
+    message:
+      content: '<p>{{ vars.summary | e }}</p>{{ vars.table }}'
+      record: '{{ vars.input.records[0]["@id"] }}'
+      tags: [crowdstrike]
+  - name: Done
+    type: set_variable
+    vars:
+      written: 'no'
+
+- name: 'Fix: Retry Failed Falcon Workflow Runs'
+  description: 'Problem: a service was down for an hour, and the Fusion workflows that needed it failed without anybody noticing. Lists the runs that failed in the last day, or the period you give, and after a yes retries each one from where it stopped. Says which ones work now and which still fail.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Fix: Retry Failed Falcon Workflow Runs'
+    requires_record: false
+    inputVariables:
+    - {name: period, label: 'How far back, such as 24h or 7d (empty: 24h)', formType: text}
+    next: Failed Runs
+  - name: Failed Runs
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: list_workflow_runs
+    params:
+      status: [Failed]
+      started_after: '{{ vars.input.params.period | default("24h", true) | trim }}'
+      limit: 50
+    ignore_errors: true
+    next: Listed
+  - name: Listed
+    type: decision
+    conditions:
+    - display: Falcon answered
+      when: '{{ vars.steps.Failed_Runs.data.runs is defined }}'
+      next: Take Runs
+    default: Not Listed
+  - name: Take Runs
+    type: set_variable
+    vars:
+      retry: '{% set out = [] %}{% for r in (vars.steps.Failed_Runs.data.runs | default([], true)) %}{% if r.retryable %}{% set _ = out.append(r.execution_id) %}{% endif %}{% endfor %}{{ out | tojson }}'
+      runs: '<ul>{% for r in (vars.steps.Failed_Runs.data.runs | default([], true)) %}<li><b>{{ r.definition_name | e }}</b>, {{ r.start_timestamp }}: {{ (r.summary or "no message") | truncate(200) | e }}{% if not r.retryable %} (cannot be retried){% endif %}</li>{% endfor %}</ul>'
+    next: Any to Retry
+  - name: Any to Retry
+    type: decision
+    conditions:
+    - display: some can be retried
+      when: '{{ vars.retry | length > 0 }}'
+      next: Ask
+    default: Nothing to Retry
+  - name: Ask
+    type: manual_input
+    title: 'Retry {{ vars.retry | length }} failed workflow runs in Falcon?'
+    description: '{{ vars.runs }}<p>Each goes on from the action that failed. What it did before is not repeated.</p>'
+    options:
+    - {display: Retry, primary: true, next: Retry}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Retry
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_workflow_run
+    params:
+      execution_id: '{{ vars.item }}'
+      action: Retry
+      wait_seconds: 60
+    for_each:
+      item: '{{ vars.retry }}'
+    ignore_errors: true
+    next: Look Again
+  - name: Look Again
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: list_workflow_runs
+    params:
+      started_after: 7d
+      limit: 500
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: '{% set ns = namespace(ok=0, bad=0, on=0) %}{% for r in vars.steps.Look_Again.data.runs %}{% if r.execution_id in vars.retry %}{% if r.status == "Completed" %}{% set ns.ok = ns.ok + 1 %}{% elif r.status == "Failed" %}{% set ns.bad = ns.bad + 1 %}{% else %}{% set ns.on = ns.on + 1 %}{% endif %}{% endif %}{% endfor %}Retried {{ vars.retry | length }} workflow runs in Falcon. Completed: {{ ns.ok }}, failed again: {{ ns.bad }}, still running: {{ ns.on }}. Reason: {{ vars.steps.Ask.input.reason }}'
+      table: '<ul>{% for r in vars.steps.Look_Again.data.runs if r.execution_id in vars.retry %}<li><b>{{ r.definition_name | e }}</b>: {{ r.status }}{% if r.summary %}, {{ r.summary | truncate(200) | e }}{% endif %}</li>{% endfor %}</ul>'
+    next: Started from an Alert
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: 'No workflow run was retried. Reason: {{ vars.steps.Ask.input.reason }}'
+      table: ''
+    next: Started from an Alert
+  - name: Nothing to Retry
+    type: set_variable
+    vars:
+      summary: '{% if (vars.steps.Failed_Runs.data.runs | default([], true)) | length %}{{ (vars.steps.Failed_Runs.data.runs | default([], true)) | length }} workflow runs failed, but Falcon cannot retry them.{% else %}No Falcon workflow run failed in this period.{% endif %}'
+      table: '{% if (vars.steps.Failed_Runs.data.runs | default([], true)) | length %}{{ vars.runs }}{% endif %}'
+    next: Started from an Alert
+  - name: Not Listed
+    type: set_variable
+    vars:
+      summary: 'Falcon did not list the runs. The step Failed Runs says why, for example a period that is not like 24h or 7d.'
+      table: ''
+    next: Started from an Alert
+  - name: Started from an Alert
+    type: decision
+    conditions:
+    - display: an alert is open
+      when: '{{ vars.input.records | default([], true) | length > 0 }}'
+      next: Write on the Alert
+    default: Done
+  - name: Write on the Alert
+    type: set_variable
+    vars:
+      written: 'yes'
+    message:
+      content: '<p>{{ vars.summary | e }}</p>{{ vars.table }}'
+      record: '{{ vars.input.records[0]["@id"] }}'
+      tags: [crowdstrike]
+  - name: Done
+    type: set_variable
+    vars:
+      written: 'no'
+
+- name: 'Contain: Pause a Falcon Workflow That Misfires'
+  description: 'Problem: a Fusion workflow floods a channel or acts on the wrong hosts, and every minute counts. Shows what it is and how often it ran in the last day, and after a yes switches it off and stops the runs that are still going. Reads back that it is off. Run it again to switch the workflow back on.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Contain: Pause a Falcon Workflow That Misfires'
+    requires_record: false
+    inputVariables:
+    - {name: workflow_name, label: 'Workflow: its exact name in Falcon', formType: text}
+    next: Find Workflow
+  - name: Find Workflow
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: list_workflows
+    params:
+      name: '{{ vars.input.params.workflow_name | default("", true) | trim }}'
+      limit: 2
+    ignore_errors: true
+    next: Exists
+  - name: Exists
+    type: decision
+    conditions:
+    - display: one workflow has this name
+      when: '{{ (vars.input.params.workflow_name | default("", true) | trim | length > 0) and ((vars.steps.Find_Workflow.data.workflows | default([], true)) | length == 1) }}'
+      next: Recent Runs
+    default: No Such Workflow
+  - name: Recent Runs
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: list_workflow_runs
+    params:
+      workflow: '{{ vars.steps.Find_Workflow.data.workflows[0].id }}'
+      started_after: 24h
+      limit: 500
+    next: Ask
+  - name: Ask
+    type: manual_input
+    title: '{{ "Pause" if vars.steps.Find_Workflow.data.workflows[0].enabled else "Switch on" }} "{{ vars.steps.Find_Workflow.data.workflows[0].name | truncate(80) }}" in Falcon?'
+    description: '<p>{{ vars.steps.Find_Workflow.data.workflows[0].description | default("", true) | truncate(500) | e }}</p><p>Now {{ "on" if vars.steps.Find_Workflow.data.workflows[0].enabled else "off" }}. Runs in the last 24 hours: {{ vars.steps.Recent_Runs.data.total }}, failed: {{ vars.steps.Recent_Runs.data.failed }}.</p>{% if vars.steps.Find_Workflow.data.workflows[0].enabled %}<p>It is switched off, and runs that are still going are stopped. What they did already stays.</p>{% endif %}'
+    options:
+    - {display: 'Do It', primary: true, next: Change Workflow}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Change Workflow
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_workflow
+    params:
+      workflow: '{{ vars.steps.Find_Workflow.data.workflows[0].id }}'
+      action: '{{ "Disable" if vars.steps.Find_Workflow.data.workflows[0].enabled else "Enable" }}'
+    ignore_errors: true
+    next: Changed
+  - name: Changed
+    type: decision
+    conditions:
+    - display: it is off now
+      when: '{{ vars.steps.Change_Workflow.data.workflow is defined and not vars.steps.Change_Workflow.data.workflow.enabled }}'
+      next: Stop Runs
+    default: Is On
+  - name: Stop Runs
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: update_workflow
+    params:
+      workflow: '{{ vars.steps.Find_Workflow.data.workflows[0].id }}'
+      action: Stop All Runs
+    ignore_errors: true
+    next: Still Running
+  - name: Still Running
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: list_workflow_runs
+    params:
+      workflow: '{{ vars.steps.Find_Workflow.data.workflows[0].id }}'
+      status: [In progress]
+      limit: 500
+    next: Paused
+  - name: Paused
+    type: set_variable
+    vars:
+      summary: 'The workflow "{{ vars.steps.Find_Workflow.data.workflows[0].name }}" is switched off in Falcon. Runs still going: {{ vars.steps.Still_Running.data.total }}. Run this playbook again to switch it back on. Reason: {{ vars.steps.Ask.input.reason }}'
+      table: ''
+    next: Started from an Alert
+  - name: Is On
+    type: decision
+    conditions:
+    - display: it was switched on
+      when: '{{ vars.steps.Change_Workflow.data.workflow is defined }}'
+      next: Switched On
+    default: Not Changed
+  - name: Switched On
+    type: set_variable
+    vars:
+      summary: 'The workflow "{{ vars.steps.Find_Workflow.data.workflows[0].name }}" is switched on again in Falcon. Reason: {{ vars.steps.Ask.input.reason }}'
+      table: ''
+    next: Started from an Alert
+  - name: Not Changed
+    type: set_variable
+    vars:
+      summary: 'Falcon did not change the workflow. The step Change Workflow says why.'
+      table: ''
+    next: Started from an Alert
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: 'The workflow was left as it is. Reason: {{ vars.steps.Ask.input.reason }}'
+      table: ''
+    next: Started from an Alert
+  - name: No Such Workflow
+    type: set_variable
+    vars:
+      summary: 'Falcon has no workflow with exactly this name. Nothing was changed.'
       table: ''
     next: Started from an Alert
   - name: Started from an Alert

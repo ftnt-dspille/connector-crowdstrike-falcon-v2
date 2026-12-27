@@ -1,8 +1,8 @@
 {
   "name": "crowdstrike-falcon-v2",
   "label": "CrowdStrike Falcon v2",
-  "version": "1.0.20",
-  "description": "Works with alerts, hosts, cases, custom indicators, real time response, quarantine, scans, vulnerabilities and event search of CrowdStrike Falcon. Status: every operation is tested against a mock of the Falcon API. Live-tested on a real Falcon tenant: the searches and look-ups, creating, editing and deleting an indicator, alert tags, containing a host and releasing it, and real time response on a Linux host (commands, your own scripts, triage, live search and clean-up). Not live-tested: real time response on Windows and Mac, scans, cases and quarantined files.",
+  "version": "1.0.21",
+  "description": "Works with alerts, hosts, cases, custom indicators, real time response, quarantine, scans, vulnerabilities, Fusion workflows and event search of CrowdStrike Falcon. Status: every operation is tested against a mock of the Falcon API. Live-tested on a real Falcon tenant: the searches and look-ups, creating, editing and deleting an indicator, alert tags, containing a host and releasing it, and real time response on a Linux host (commands, your own scripts, triage, live search and clean-up). Fusion workflows are live-tested for reading only. Not live-tested: starting or changing a workflow, real time response on Windows and Mac, scans, cases and quarantined files.",
   "publisher": "Community",
   "cs_approved": false,
   "cs_compatible": true,
@@ -308,17 +308,67 @@
               "tags": []
             },
             "display_name": "",
+            "dns_requests": [
+              {
+                "domain_name": "",
+                "interface_index": "",
+                "load_time": "",
+                "request_type": ""
+              }
+            ],
             "email_sent": "",
             "external": "",
+            "falcon_host_link": "",
             "filename": "",
             "filepath": "",
+            "files_written": [
+              {
+                "filename": "",
+                "filepath": "",
+                "timestamp": ""
+              }
+            ],
+            "global_prevalence": "",
+            "grandparent_details": {
+              "cmdline": "",
+              "filename": "",
+              "filepath": "",
+              "local_process_id": "",
+              "process_id": "",
+              "user_name": ""
+            },
+            "host_names": [],
             "id": "",
             "ioc_description": "",
             "ioc_source": "",
             "ioc_type": "",
             "ioc_value": "",
+            "local_address_ip4": "",
+            "local_hostname": "",
+            "local_prevalence": "",
             "local_process_id": "",
+            "mitre_attack": [
+              {
+                "tactic": "",
+                "tactic_id": "",
+                "technique": "",
+                "technique_id": ""
+              }
+            ],
             "name": "",
+            "network_accesses": [
+              {
+                "access_timestamp": "",
+                "access_type": "",
+                "connection_direction": "",
+                "isIPV6": "",
+                "local_address": "",
+                "local_port": "",
+                "protocol": "",
+                "remote_address": "",
+                "remote_port": ""
+              }
+            ],
             "objective": "",
             "parent_details": {
               "cmdline": "",
@@ -338,6 +388,8 @@
             },
             "pattern_id": "",
             "platform": "",
+            "priority_explanation": [],
+            "priority_value": "",
             "process_id": "",
             "process_start_time": "",
             "product": "",
@@ -348,6 +400,9 @@
             "severity_name": "",
             "sha256": "",
             "show_in_ui": "",
+            "source_endpoint_address_ip4": "",
+            "source_hosts": [],
+            "source_ips": [],
             "source_products": [],
             "source_vendors": [],
             "status": "",
@@ -359,7 +414,8 @@
             "timestamp": "",
             "type": "",
             "updated_timestamp": "",
-            "user_name": ""
+            "user_name": "",
+            "users": []
           }
         ],
         "errors": [],
@@ -423,15 +479,40 @@
             "display_name": "",
             "email_sent": "",
             "external": "",
+            "falcon_host_link": "",
             "filename": "",
             "filepath": "",
+            "global_prevalence": "",
+            "grandparent_details": {
+              "cmdline": "",
+              "filename": "",
+              "filepath": "",
+              "local_process_id": "",
+              "process_id": "",
+              "sha256": "",
+              "user_name": ""
+            },
             "id": "",
             "ioc_description": "",
             "ioc_source": "",
             "ioc_type": "",
             "ioc_value": "",
+            "local_prevalence": "",
             "local_process_id": "",
             "name": "",
+            "network_accesses": [
+              {
+                "access_timestamp": "",
+                "access_type": "",
+                "connection_direction": "",
+                "isIPV6": "",
+                "local_address": "",
+                "local_port": "",
+                "protocol": "",
+                "remote_address": "",
+                "remote_port": ""
+              }
+            ],
             "objective": "",
             "parent_details": {
               "cmdline": "",
@@ -451,6 +532,8 @@
             },
             "pattern_id": "",
             "platform": "",
+            "priority_explanation": [],
+            "priority_value": "",
             "process_id": "",
             "process_start_time": "",
             "product": "",
@@ -694,12 +777,14 @@
             "description_html": "",
             "destination_ip": "",
             "destination_port": "",
+            "device_label": "",
             "device_type": "",
             "display_name": "",
             "domains": "",
             "falcon_host_link": "",
             "filename": "",
             "filepath": "",
+            "first_domain": "",
             "host_domain": "",
             "host_external_ip": "",
             "host_id": "",
@@ -760,16 +845,27 @@
               "display_name": "",
               "email_sent": "",
               "external": "",
+              "falcon_host_link": "",
               "filename": "",
               "filepath": "",
+              "global_prevalence": "",
               "id": "",
               "ioc_description": "",
               "ioc_source": "",
               "ioc_type": "",
               "ioc_value": "",
+              "local_prevalence": "",
               "local_process_id": "",
               "name": "",
               "objective": "",
+              "parent_details": {
+                "cmdline": "",
+                "filename": "",
+                "filepath": "",
+                "local_process_id": "",
+                "process_id": "",
+                "user_name": ""
+              },
               "pattern_disposition_description": "",
               "pattern_disposition_details": {
                 "detect": "",
@@ -778,6 +874,8 @@
               },
               "pattern_id": "",
               "platform": "",
+              "priority_explanation": [],
+              "priority_value": "",
               "process_id": "",
               "process_start_time": "",
               "product": "",
@@ -4408,6 +4506,588 @@
       }
     },
     {
+      "operation": "list_workflows",
+      "title": "List Workflows",
+      "description": "Returns the Fusion workflows, with the inputs of those that can be started from here.",
+      "category": "investigation",
+      "annotation": "list_workflows",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "name",
+          "title": "Name",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Part of a name with * around it, or a whole name.",
+          "tooltip": "(Optional) Part of a name with * around it, or a whole name.",
+          "placeholder": "*notify*"
+        },
+        {
+          "name": "on_demand_only",
+          "title": "On Demand Only",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "Only those that can be started from here.",
+          "tooltip": "Only those that can be started from here.",
+          "value": false
+        },
+        {
+          "name": "enabled_only",
+          "title": "Enabled Only",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "Only those that are switched on.",
+          "tooltip": "Only those that are switched on.",
+          "value": false
+        },
+        {
+          "name": "filter",
+          "title": "More Conditions (FQL)",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above.",
+          "tooltip": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above."
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 500 at most.",
+          "tooltip": "(Optional) How many to return, 500 at most.",
+          "value": 100
+        },
+        {
+          "name": "offset",
+          "title": "Offset",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to skip, to read the next page.",
+          "tooltip": "(Optional) How many to skip, to read the next page.",
+          "value": 0
+        }
+      ],
+      "output_schema": {
+        "total": "",
+        "workflows": [
+          {
+            "actions": {
+              "activity_0": {
+                "id": "",
+                "name": ""
+              }
+            },
+            "conditions": {},
+            "description": "",
+            "enabled": "",
+            "has_validation_errors": "",
+            "id": "",
+            "inputs": [],
+            "labels": [],
+            "last_modified_timestamp": "",
+            "name": "",
+            "on_demand": "",
+            "output_fields": [],
+            "required_inputs": [],
+            "trigger": {
+              "event": "",
+              "name": "",
+              "next": [],
+              "parameters": {
+                "properties": {},
+                "required": [],
+                "type": ""
+              },
+              "type": ""
+            },
+            "vendors": [],
+            "version": ""
+          }
+        ]
+      }
+    },
+    {
+      "operation": "start_workflow",
+      "title": "Start Workflow",
+      "description": "Starts a Fusion workflow that has an on-demand trigger, and waits for its result.",
+      "category": "remediation",
+      "annotation": "start_workflow",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "workflow",
+          "title": "Workflow",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "The workflow to start. Pick one, or enter its exact name or ID.",
+          "tooltip": "The workflow to start. Pick one, or enter its exact name or ID.",
+          "apiOperation": "get_workflow_options",
+          "placeholder": "Notify the on-call team"
+        },
+        {
+          "name": "inputs",
+          "title": "Inputs",
+          "type": "json",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) The inputs of the workflow as a JSON object. List Workflows shows their names.",
+          "tooltip": "(Optional) The inputs of the workflow as a JSON object. List Workflows shows their names.",
+          "placeholder": "{\"message\": \"hello\"}"
+        },
+        {
+          "name": "source_url",
+          "title": "Source Link",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Address of what caused this, such as the alert in FortiSOAR. Kept with the run in Falcon.",
+          "tooltip": "(Optional) Address of what caused this, such as the alert in FortiSOAR. Kept with the run in Falcon."
+        },
+        {
+          "name": "key",
+          "title": "Key",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Falcon uses it to recognise a repeat, so the same key does not start the workflow twice.",
+          "tooltip": "(Optional) Falcon uses it to recognise a repeat, so the same key does not start the workflow twice."
+        },
+        {
+          "name": "wait_seconds",
+          "title": "Wait (Seconds)",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How long to wait for the end. 0: do not wait.",
+          "tooltip": "(Optional) How long to wait for the end. 0: do not wait.",
+          "value": 60
+        }
+      ],
+      "output_schema": {
+        "can_retry": "",
+        "execution_id": "",
+        "failed_actions": [],
+        "finished": "",
+        "message": "",
+        "output": {
+          "notified": ""
+        },
+        "run": {
+          "activities": [
+            {
+              "end_timestamp": "",
+              "id": "",
+              "name": "",
+              "node_id": "",
+              "result": {},
+              "start_timestamp": "",
+              "status": "",
+              "type": ""
+            }
+          ],
+          "ancestor_executions": [],
+          "contains_mocks": "",
+          "definition_id": "",
+          "definition_name": "",
+          "definition_version": "",
+          "end_timestamp": "",
+          "execution_id": "",
+          "loops": [],
+          "output_data": {
+            "notified": ""
+          },
+          "retryable": "",
+          "start_timestamp": "",
+          "status": "",
+          "summary": "",
+          "trigger": {
+            "name": "",
+            "node_id": "",
+            "result": {
+              "message": ""
+            },
+            "source_event_url": "",
+            "status": ""
+          }
+        },
+        "status": "",
+        "succeeded": "",
+        "workflow": "",
+        "workflow_id": ""
+      }
+    },
+    {
+      "operation": "get_workflow_run",
+      "title": "Get Workflow Run",
+      "description": "Returns the status, output and failed actions of a run.",
+      "category": "investigation",
+      "annotation": "get_workflow_run",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "execution_id",
+          "title": "Execution ID",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "ID of the run, from Start Workflow or List Workflow Runs.",
+          "tooltip": "ID of the run, from Start Workflow or List Workflow Runs."
+        },
+        {
+          "name": "wait_seconds",
+          "title": "Wait (Seconds)",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How long to wait for the end.",
+          "tooltip": "(Optional) How long to wait for the end.",
+          "value": 0
+        }
+      ],
+      "output_schema": {
+        "can_retry": "",
+        "execution_id": "",
+        "failed_actions": [],
+        "finished": "",
+        "message": "",
+        "output": {
+          "notified": ""
+        },
+        "run": {
+          "activities": [
+            {
+              "end_timestamp": "",
+              "id": "",
+              "name": "",
+              "node_id": "",
+              "result": {},
+              "start_timestamp": "",
+              "status": "",
+              "type": ""
+            }
+          ],
+          "ancestor_executions": [],
+          "contains_mocks": "",
+          "definition_id": "",
+          "definition_name": "",
+          "definition_version": "",
+          "end_timestamp": "",
+          "execution_id": "",
+          "loops": [],
+          "output_data": {
+            "notified": ""
+          },
+          "retryable": "",
+          "start_timestamp": "",
+          "status": "",
+          "summary": "",
+          "trigger": {
+            "name": "",
+            "node_id": "",
+            "result": {
+              "message": ""
+            },
+            "source_event_url": "",
+            "status": ""
+          }
+        },
+        "status": "",
+        "succeeded": "",
+        "workflow": ""
+      }
+    },
+    {
+      "operation": "list_workflow_runs",
+      "title": "List Workflow Runs",
+      "description": "Returns the newest runs. Falcon cannot search runs by status or time, so the newest 2000 at most are read and picked here.",
+      "category": "investigation",
+      "annotation": "list_workflow_runs",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "workflow",
+          "title": "Workflow",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Only runs of this workflow. Pick one, or enter its exact name or ID.",
+          "tooltip": "(Optional) Only runs of this workflow. Pick one, or enter its exact name or ID.",
+          "apiOperation": "get_workflow_options",
+          "placeholder": "Notify the on-call team"
+        },
+        {
+          "name": "status",
+          "title": "Status",
+          "type": "multiselect",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Only runs with this status.",
+          "tooltip": "(Optional) Only runs with this status.",
+          "options": [
+            "In progress",
+            "Completed",
+            "Failed",
+            "Cancelled"
+          ]
+        },
+        {
+          "name": "started_after",
+          "title": "Started After",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) A date, or a period such as 24h or 7d.",
+          "tooltip": "(Optional) A date, or a period such as 24h or 7d.",
+          "placeholder": "24h"
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to return, 500 at most.",
+          "tooltip": "(Optional) How many to return, 500 at most.",
+          "value": 100
+        }
+      ],
+      "output_schema": {
+        "failed": "",
+        "looked_at": "",
+        "runs": [
+          {
+            "activities": [
+              {
+                "end_timestamp": "",
+                "id": "",
+                "name": "",
+                "node_id": "",
+                "result": {},
+                "start_timestamp": "",
+                "status": "",
+                "type": ""
+              }
+            ],
+            "ancestor_executions": [],
+            "contains_mocks": "",
+            "definition_id": "",
+            "definition_name": "",
+            "definition_version": "",
+            "end_timestamp": "",
+            "execution_id": "",
+            "loops": [],
+            "output_data": {},
+            "retryable": "",
+            "start_timestamp": "",
+            "status": "",
+            "summary": "",
+            "trigger": {
+              "name": "",
+              "node_id": "",
+              "result": {
+                "title": ""
+              },
+              "source_event_url": "",
+              "status": ""
+            }
+          }
+        ],
+        "total": ""
+      }
+    },
+    {
+      "operation": "update_workflow_run",
+      "title": "Retry or Cancel Workflow Run",
+      "description": "Retries a failed run from where it stopped, or cancels one that is running.",
+      "category": "remediation",
+      "annotation": "update_workflow_run",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "execution_id",
+          "title": "Execution ID",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "ID of the run, from Start Workflow or List Workflow Runs.",
+          "tooltip": "ID of the run, from Start Workflow or List Workflow Runs."
+        },
+        {
+          "name": "action",
+          "title": "Action",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "What to do.",
+          "tooltip": "What to do.",
+          "options": [
+            "Retry",
+            "Cancel"
+          ]
+        },
+        {
+          "name": "wait_seconds",
+          "title": "Wait (Seconds)",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How long to wait for the end.",
+          "tooltip": "(Optional) How long to wait for the end.",
+          "value": 60
+        }
+      ],
+      "output_schema": {
+        "can_retry": "",
+        "execution_id": "",
+        "failed_actions": [],
+        "finished": "",
+        "message": "",
+        "output": {
+          "request": ""
+        },
+        "run": {
+          "activities": [
+            {
+              "end_timestamp": "",
+              "id": "",
+              "name": "",
+              "node_id": "",
+              "result": {},
+              "start_timestamp": "",
+              "status": "",
+              "type": ""
+            }
+          ],
+          "ancestor_executions": [],
+          "contains_mocks": "",
+          "definition_id": "",
+          "definition_name": "",
+          "definition_version": "",
+          "end_timestamp": "",
+          "execution_id": "",
+          "loops": [],
+          "output_data": {
+            "request": ""
+          },
+          "retryable": "",
+          "start_timestamp": "",
+          "status": "",
+          "summary": "",
+          "trigger": {
+            "name": "",
+            "node_id": "",
+            "result": {
+              "title": ""
+            },
+            "source_event_url": "",
+            "status": ""
+          }
+        },
+        "status": "",
+        "succeeded": "",
+        "workflow": ""
+      }
+    },
+    {
+      "operation": "update_workflow",
+      "title": "Enable or Disable Workflow",
+      "description": "Switches a Fusion workflow on or off, or stops all of its runs.",
+      "category": "containment",
+      "annotation": "update_workflow",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "workflow",
+          "title": "Workflow",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Exact name or ID.",
+          "tooltip": "Exact name or ID."
+        },
+        {
+          "name": "action",
+          "title": "Action",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Disable does not stop runs that have already started.",
+          "tooltip": "Disable does not stop runs that have already started.",
+          "options": [
+            "Enable",
+            "Disable",
+            "Stop All Runs"
+          ]
+        }
+      ],
+      "output_schema": {
+        "was_enabled": "",
+        "workflow": {
+          "actions": {
+            "activity_0": {
+              "id": "",
+              "name": ""
+            }
+          },
+          "conditions": {},
+          "description": "",
+          "enabled": "",
+          "has_validation_errors": "",
+          "id": "",
+          "inputs": [],
+          "labels": [],
+          "last_modified_timestamp": "",
+          "name": "",
+          "on_demand": "",
+          "output_fields": [],
+          "required_inputs": [],
+          "trigger": {
+            "event": "",
+            "name": "",
+            "next": [],
+            "type": ""
+          },
+          "vendors": [],
+          "version": ""
+        }
+      }
+    },
+    {
       "operation": "call_api",
       "title": "Call Any Falcon API",
       "description": "Makes a call to the Falcon API that has no operation of its own.",
@@ -4487,6 +5167,17 @@
       "description": "Fills the user lists.",
       "category": "investigation",
       "annotation": "get_user_options",
+      "enabled": true,
+      "visible": false,
+      "parameters": [],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_workflow_options",
+      "title": "Get Workflow Options",
+      "description": "Fills the workflow lists.",
+      "category": "investigation",
+      "annotation": "get_workflow_options",
       "enabled": true,
       "visible": false,
       "parameters": [],

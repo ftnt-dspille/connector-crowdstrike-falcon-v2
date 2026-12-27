@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '1.0.20'
+VERSION = '1.0.21'
 SCOPES = json.loads((ROOT / 'scripts/scopes.json').read_text())
 SCHEMAS = ROOT / 'scripts/output_schemas.json'
 SCHEMAS = json.loads(SCHEMAS.read_text()) if SCHEMAS.exists() else {}
@@ -50,6 +50,14 @@ def limit(default=100, most=1000):
 
 def wait(default, help):
     return field('wait_seconds', 'Wait (Seconds)', 'integer', help, value=default)
+
+
+WORKFLOWS, DEFINITIONS, RUN = '/workflows/', 'GET /workflows/combined/definitions/v1', 'GET /workflows/entities/execution-results/v1'
+RUN_ID = field('execution_id', 'Execution ID', 'text', 'ID of the run, from Start Workflow or List Workflow Runs.', True)
+
+
+def workflow(help, need=True):
+    return field('workflow', 'Workflow', 'select', help + ' Pick one, or enter its exact name or ID.', need, apiOperation='get_workflow_options', placeholder='Notify the on-call team')
 
 
 SEVERITIES = ['Informational', 'Low', 'Medium', 'High', 'Critical']
@@ -223,10 +231,26 @@ OPERATIONS = {
         field('start', 'Start', 'text', 'A date, or a period such as 24h or 7d. Empty: 1d.', placeholder='1d'), field('end', 'End', 'text', 'A date, a period or now. Empty: now.', placeholder='now'), limit(200, 10000),
         wait(120, 'How long the search may take. After that it is stopped, and what it found so far is returned.')]),
     'list_users': ('List Users', 'Returns the users of this Falcon.', INVESTIGATE, ['GET /user-management/queries/users/v1', 'POST /user-management/entities/users/GET/v1'], [field('email', 'Email', 'text', 'Exactly this address.'), FQL, limit(100, 500), OFFSET]),
+    'list_workflows': ('List Workflows', 'Returns the Fusion workflows, with the inputs of those that can be started from here.', INVESTIGATE, [DEFINITIONS], [
+        field('name', 'Name', 'text', 'Part of a name with * around it, or a whole name.', placeholder='*notify*'), flag('on_demand_only', 'On Demand Only', 'Only those that can be started from here.'),
+        flag('enabled_only', 'Enabled Only', 'Only those that are switched on.'), FQL, limit(100, 500), OFFSET]),
+    'start_workflow': ('Start Workflow', 'Starts a Fusion workflow that has an on-demand trigger, and waits for its result.', REMEDIATE, [DEFINITIONS, 'POST %sentities/execute/v1' % WORKFLOWS, RUN], [
+        workflow('The workflow to start.'), field('inputs', 'Inputs', 'json', 'The inputs of the workflow as a JSON object. List Workflows shows their names.', placeholder='{"message": "hello"}'),
+        field('source_url', 'Source Link', 'text', 'Address of what caused this, such as the alert in FortiSOAR. Kept with the run in Falcon.'),
+        field('key', 'Key', 'text', 'Falcon uses it to recognise a repeat, so the same key does not start the workflow twice.'), wait(60, 'How long to wait for the end. 0: do not wait.')]),
+    'get_workflow_run': ('Get Workflow Run', 'Returns the status, output and failed actions of a run.', INVESTIGATE, [RUN], [RUN_ID, wait(0, 'How long to wait for the end.')]),
+    'list_workflow_runs': ('List Workflow Runs', 'Returns the newest runs. Falcon cannot search runs by status or time, so the newest 2000 at most are read and picked here.', INVESTIGATE, ['GET %scombined/executions/v1' % WORKFLOWS], [
+        workflow('Only runs of this workflow.', False), picks('status', 'Status', ['In progress', 'Completed', 'Failed', 'Cancelled'], 'Only runs with this status.'),
+        field('started_after', 'Started After', 'text', AFTER, placeholder='24h'), limit(100, 500)], [([DEFINITIONS], 'Workflow is given')]),
+    'update_workflow_run': ('Retry or Cancel Workflow Run', 'Retries a failed run from where it stopped, or cancels one that is running.', REMEDIATE, ['POST %sentities/execution-actions/v1' % WORKFLOWS, RUN], [
+        RUN_ID, pick('action', 'Action', ['Retry', 'Cancel'], 'What to do.', None, True), wait(60, 'How long to wait for the end.')]),
+    'update_workflow': ('Enable or Disable Workflow', 'Switches a Fusion workflow on or off, or stops all of its runs.', CONTAIN, [DEFINITIONS, 'POST %sentities/definition-actions/v1' % WORKFLOWS], [
+        field('workflow', 'Workflow', 'text', 'Exact name or ID.', True), pick('action', 'Action', ['Enable', 'Disable', 'Stop All Runs'], 'Disable does not stop runs that have already started.', None, True)]),
     'call_api': ('Call Any Falcon API', 'Makes a call to the Falcon API that has no operation of its own.', OTHER, [], [
         pick('method', 'Method', ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'], 'As in the API reference.', 'GET', True), field('path', 'Path', 'text', 'What follows the server name.', True, placeholder='/devices/queries/devices/v1'),
         field('query', 'Query', 'json', 'Query parameters as a JSON object.'), field('body', 'Body', 'json', 'Body as JSON.')]),
     'get_user_options': ('Get User Options', 'Fills the user lists.', INVESTIGATE, ['GET /user-management/queries/users/v1', 'POST /user-management/entities/users/GET/v1'], []),
+    'get_workflow_options': ('Get Workflow Options', 'Fills the workflow lists.', INVESTIGATE, [DEFINITIONS], []),
     'get_host_group_options': ('Get Host Group Options', 'Fills the host group lists.', INVESTIGATE, ['GET /devices/combined/host-groups/v1'], []),
 }
 HIDDEN = [n for n in OPERATIONS if n.endswith('_options')]
@@ -246,8 +270,8 @@ def info():
     operations = [{'operation': n, 'title': o[0], 'description': o[1], 'category': o[2], 'annotation': n, 'enabled': True, 'visible': n not in HIDDEN, 'parameters': o[4],
                    'output_schema': SCHEMAS.get(n, {})} for n, o in OPERATIONS.items()]
     out = {'name': 'crowdstrike-falcon-v2', 'label': 'CrowdStrike Falcon v2', 'version': VERSION,
-           'description': 'Works with alerts, hosts, cases, custom indicators, real time response, quarantine, scans, vulnerabilities and event search of CrowdStrike Falcon. '
-                          'Status: every operation is tested against a mock of the Falcon API. Live-tested on a real Falcon tenant: the searches and look-ups, creating, editing and deleting an indicator, alert tags, containing a host and releasing it, and real time response on a Linux host (commands, your own scripts, triage, live search and clean-up). Not live-tested: real time response on Windows and Mac, scans, cases and quarantined files.',
+           'description': 'Works with alerts, hosts, cases, custom indicators, real time response, quarantine, scans, vulnerabilities, Fusion workflows and event search of CrowdStrike Falcon. '
+                          'Status: every operation is tested against a mock of the Falcon API. Live-tested on a real Falcon tenant: the searches and look-ups, creating, editing and deleting an indicator, alert tags, containing a host and releasing it, and real time response on a Linux host (commands, your own scripts, triage, live search and clean-up). Fusion workflows are live-tested for reading only. Not live-tested: starting or changing a workflow, real time response on Windows and Mac, scans, cases and quarantined files.',
            'publisher': 'Community', 'cs_approved': False, 'cs_compatible': True, 'category': 'Endpoint Security', 'icon_small_name': 'crowdstrike-falcon-v2_small.png',
            'icon_large_name': 'crowdstrike-falcon-v2_large.png', 'help_online': 'https://developer.crowdstrike.com/api-reference/overview/',
            'configuration': {'fields': CONFIGURATION}, 'operations': operations}

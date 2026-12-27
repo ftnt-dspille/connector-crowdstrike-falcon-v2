@@ -98,6 +98,9 @@
  "GET /user-management/queries/user-invitations/v1": "User management: READ",
  "GET /user-management/queries/users/v1": "User management: READ",
  "GET /user-management/queries/users/v2": "User management: READ",
+ "GET /workflows/combined/definitions/v1": "Workflow: READ",
+ "GET /workflows/combined/executions/v1": "Workflow: READ",
+ "GET /workflows/entities/execution-results/v1": "Workflow: READ",
  "PATCH /alerts/entities/alerts/v2": "Alerts: WRITE",
  "PATCH /alerts/entities/alerts/v3": "Alerts: WRITE",
  "PATCH /cases/entities/case-comments/v1": "Cases: WRITE",
@@ -178,5 +181,8 @@
  "POST /user-management/entities/users/GET/v1": "User management: READ",
  "POST /user-management/entities/users/GET/v2": "User management: READ",
  "POST /user-management/entities/users/v1": "User management: WRITE",
+ "POST /workflows/entities/definition-actions/v1": "Workflow: WRITE",
+ "POST /workflows/entities/execute/v1": "Workflow: WRITE",
+ "POST /workflows/entities/execution-actions/v1": "Workflow: WRITE",
  "PUT /cases/entities/cases/v2": "Cases: WRITE"
 }

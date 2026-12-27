@@ -447,3 +447,55 @@ def test_a_local_user_is_locked_and_unlocked(run):
     assert run('clean_up_host', host='wks-bbrooks', action='Disable Local User', target='helpdesk')['steps'][0]['result'] == 'locked'
     assert run('clean_up_host', host='wks-bbrooks', action='Enable Local User', target='helpdesk')['steps'][0]['result'] == 'unlocked'
     assert not run('clean_up_host', host='wks-bbrooks', action='Disable Local User', target='nobody')['done']
+
+
+ON_CALL = 'Notify the on-call team'
+
+
+def test_a_workflow_is_started_and_its_output_comes_back(run, config):
+    flows = {f['name']: f for f in run('list_workflows')['workflows']}
+    assert flows[ON_CALL]['on_demand'] and flows[ON_CALL]['required_inputs'] == ['message'] and flows[ON_CALL]['inputs'] == ['host_name', 'message']
+    assert run('list_workflows', name='*critical*')['workflows'][0]['on_demand'] is False
+    choice = '%s (%s)' % (ON_CALL, flows[ON_CALL]['id'])
+    assert choice in part('connector').CrowdStrikeFalconV2().execute(config, 'get_workflow_options', {})
+    got = run('start_workflow', workflow=choice, inputs={'message': 'hello'}, source_url='https://fortisoar.example.com/alert', key='k1')
+    assert got['succeeded'] and got['output'] == {'notified': '2'} and got['run']['trigger']['source_event_url'] == 'https://fortisoar.example.com/alert'
+    assert run('start_workflow', workflow=ON_CALL, inputs='{"message": "hello"}', key='k1')['execution_id'] == got['execution_id']
+    assert run('get_workflow_run', execution_id=got['execution_id'])['finished']
+
+
+@pytest.mark.parametrize('workflow,inputs,says', [
+    (ON_CALL, {}, 'needs these inputs: message'), (ON_CALL, '[1]', 'must be a JSON object'), ('Old weekly report', {}, 'switched off'),
+    ('New critical detection to chat', {}, 'starts by itself'), ('nothing like it', {}, 'No workflow'), ('', {}, 'is required')])
+def test_a_workflow_that_cannot_be_started(run, workflow, inputs, says):
+    before = run('list_workflow_runs')['total']
+    with pytest.raises(Error, match=says):
+        run('start_workflow', workflow=workflow, inputs=inputs)
+    assert run('list_workflow_runs')['total'] == before
+
+
+def test_a_failed_run_is_found_and_retried(run):
+    failed = run('start_workflow', workflow='Create a change request', inputs={'title': 'x'})
+    assert not failed['succeeded'] and failed['can_retry'] and failed['failed_actions'] == ['Create request'] and 'did not answer' in failed['message']
+    seen = run('list_workflow_runs', status='Failed', started_after='1h')
+    assert [r['execution_id'] for r in seen['runs']] == [failed['execution_id']] and seen['failed'] == 1
+    assert run('update_workflow_run', execution_id=failed['execution_id'], action='Retry')['succeeded']
+    assert run('list_workflow_runs', workflow='Create a change request', status='Failed')['total'] == 0
+    with pytest.raises(Error):
+        run('update_workflow_run', execution_id=failed['execution_id'], action='Cancel')
+
+
+def test_a_workflow_is_switched_off_and_on(run):
+    got = run('update_workflow', workflow='New critical detection to chat', action='Disable')
+    assert got['was_enabled'] and got['workflow']['enabled'] is False
+    assert run('update_workflow', workflow='New critical detection to chat', action='Enable')['workflow']['enabled']
+
+
+def test_a_run_that_falcon_does_not_show_yet(monkeypatch):
+    ops = part('operations')
+    err = ops.FalconError('not found')
+    err.status = 404
+    falcon = type('F', (), {'call': lambda *a, **k: (_ for _ in ()).throw(err)})()
+    assert ops._run(falcon, 'x', True) == {'execution_id': 'x', 'status': 'In progress', 'finished': False}
+    with pytest.raises(ops.FalconError):
+        ops._run(falcon, 'x')

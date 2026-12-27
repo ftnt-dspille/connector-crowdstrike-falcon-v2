@@ -1,3 +1,8 @@
+## 1.0.21
+
+- Fusion workflows: list them, start one on demand with its inputs and wait for its result, read and list runs, retry or cancel a run, and switch a workflow on or off.
+- Three use cases for them: start a workflow from an alert, retry the runs that failed, and pause a workflow that misfires.
+
 ## 1.0.20
 
 - Run Script on Hosts: runs your own script on up to 100 hosts at the same time, with arguments, a timeout, and the output and exit code of each host.

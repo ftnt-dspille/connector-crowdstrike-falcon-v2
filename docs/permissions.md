@@ -43,6 +43,12 @@ API client scopes per operation, the smallest set that works. Source: the scope 
 | Update Case | Cases: READ<br>Cases: WRITE | User management: READ: Assign To is given | yes |
 | Search Events | NGSIEM: READ<br>NGSIEM: WRITE |  | no |
 | List Users | User management: READ |  | no |
+| List Workflows | Workflow: READ |  | no |
+| Start Workflow | Workflow: READ<br>Workflow: WRITE |  | yes |
+| Get Workflow Run | Workflow: READ |  | no |
+| List Workflow Runs | Workflow: READ |  | no |
+| Retry or Cancel Workflow Run | Workflow: READ<br>Workflow: WRITE |  | yes |
+| Enable or Disable Workflow | Workflow: READ<br>Workflow: WRITE |  | yes |
 | Call Any Falcon API | those of the call |  | depends |
 
 Notes:

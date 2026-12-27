@@ -195,6 +195,33 @@ Problem: a question or a fix that has no button. Paste a script, name the hosts,
 - **Write scopes:** Real time response (admin): WRITE
 - **Asks a person:** yes
 
+## Run: Start a Falcon Workflow
+
+Problem: your team has built an automation in CrowdStrike Fusion, and the analyst has to change consoles to start it. Name the workflow; its inputs are filled from the open alert where the names fit (host, user, message), and you can give the others. After a yes it runs in Falcon, and its result and any failed action come back on the alert. A workflow that is switched off or that starts by itself is refused.
+
+- **Chains:** List Workflows, Start Workflow, Get Workflow Run
+- **Read scopes:** Workflow: READ
+- **Write scopes:** Workflow: WRITE
+- **Asks a person:** yes
+
+## Fix: Retry Failed Falcon Workflow Runs
+
+Problem: a service was down for an hour, and the Fusion workflows that needed it failed without anybody noticing. Lists the runs that failed in the last day, or the period you give, and after a yes retries each one from where it stopped. Says which ones work now and which still fail.
+
+- **Chains:** List Workflow Runs, Retry or Cancel Workflow Run
+- **Read scopes:** Workflow: READ
+- **Write scopes:** Workflow: WRITE
+- **Asks a person:** yes
+
+## Contain: Pause a Falcon Workflow That Misfires
+
+Problem: a Fusion workflow floods a channel or acts on the wrong hosts, and every minute counts. Shows what it is and how often it ran in the last day, and after a yes switches it off and stops the runs that are still going. Reads back that it is off. Run it again to switch the workflow back on.
+
+- **Chains:** List Workflows, List Workflow Runs, Enable or Disable Workflow
+- **Read scopes:** Workflow: READ
+- **Write scopes:** Workflow: WRITE
+- **Asks a person:** yes
+
 ## Automatic: Investigate New Alerts
 
 Runs the playbook "Investigate: Look into an Alert" by itself on every new alert from CrowdStrike of at least the severity in the step Settings (40 is Medium), so that the comment with the findings and the next step is there before anybody opens the alert. Skips alerts older than a day, so that a first import does not start hundreds of runs. Switched off when it is installed: open the playbook and make it active.
@@ -300,4 +327,10 @@ Creates a FortiSOAR alert for each new Falcon alert, on a schedule. Open the con
 | Update Case | Close: Finish a Case and Its Alerts |
 | Search Events | Investigate: Look into an Alert |
 | List Users | Escalate: Open a Case for a Host |
+| List Workflows | Run: Start a Falcon Workflow<br>Contain: Pause a Falcon Workflow That Misfires |
+| Start Workflow | Run: Start a Falcon Workflow |
+| Get Workflow Run | Run: Start a Falcon Workflow |
+| List Workflow Runs | Fix: Retry Failed Falcon Workflow Runs<br>Contain: Pause a Falcon Workflow That Misfires |
+| Retry or Cancel Workflow Run | Fix: Retry Failed Falcon Workflow Runs |
+| Enable or Disable Workflow | Contain: Pause a Falcon Workflow That Misfires |
 | Call Any Falcon API | Report: State of Falcon |

@@ -132,12 +132,14 @@
     "description_html": "",
     "destination_ip": "",
     "destination_port": "",
+    "device_label": "",
     "device_type": "",
     "display_name": "",
     "domains": "",
     "falcon_host_link": "",
     "filename": "",
     "filepath": "",
+    "first_domain": "",
     "host_domain": "",
     "host_external_ip": "",
     "host_id": "",
@@ -198,16 +200,27 @@
      "display_name": "",
      "email_sent": "",
      "external": "",
+     "falcon_host_link": "",
      "filename": "",
      "filepath": "",
+     "global_prevalence": "",
      "id": "",
      "ioc_description": "",
      "ioc_source": "",
      "ioc_type": "",
      "ioc_value": "",
+     "local_prevalence": "",
      "local_process_id": "",
      "name": "",
      "objective": "",
+     "parent_details": {
+      "cmdline": "",
+      "filename": "",
+      "filepath": "",
+      "local_process_id": "",
+      "process_id": "",
+      "user_name": ""
+     },
      "pattern_disposition_description": "",
      "pattern_disposition_details": {
       "detect": "",
@@ -216,6 +229,8 @@
      },
      "pattern_id": "",
      "platform": "",
+     "priority_explanation": [],
+     "priority_value": "",
      "process_id": "",
      "process_start_time": "",
      "product": "",
@@ -431,15 +446,40 @@
     "display_name": "",
     "email_sent": "",
     "external": "",
+    "falcon_host_link": "",
     "filename": "",
     "filepath": "",
+    "global_prevalence": "",
+    "grandparent_details": {
+     "cmdline": "",
+     "filename": "",
+     "filepath": "",
+     "local_process_id": "",
+     "process_id": "",
+     "sha256": "",
+     "user_name": ""
+    },
     "id": "",
     "ioc_description": "",
     "ioc_source": "",
     "ioc_type": "",
     "ioc_value": "",
+    "local_prevalence": "",
     "local_process_id": "",
     "name": "",
+    "network_accesses": [
+     {
+      "access_timestamp": "",
+      "access_type": "",
+      "connection_direction": "",
+      "isIPV6": "",
+      "local_address": "",
+      "local_port": "",
+      "protocol": "",
+      "remote_address": "",
+      "remote_port": ""
+     }
+    ],
     "objective": "",
     "parent_details": {
      "cmdline": "",
@@ -459,6 +499,8 @@
     },
     "pattern_id": "",
     "platform": "",
+    "priority_explanation": [],
+    "priority_value": "",
     "process_id": "",
     "process_start_time": "",
     "product": "",
@@ -740,6 +782,57 @@
   "scan_id": "",
   "status": ""
  },
+ "get_workflow_run": {
+  "can_retry": "",
+  "execution_id": "",
+  "failed_actions": [],
+  "finished": "",
+  "message": "",
+  "output": {
+   "notified": ""
+  },
+  "run": {
+   "activities": [
+    {
+     "end_timestamp": "",
+     "id": "",
+     "name": "",
+     "node_id": "",
+     "result": {},
+     "start_timestamp": "",
+     "status": "",
+     "type": ""
+    }
+   ],
+   "ancestor_executions": [],
+   "contains_mocks": "",
+   "definition_id": "",
+   "definition_name": "",
+   "definition_version": "",
+   "end_timestamp": "",
+   "execution_id": "",
+   "loops": [],
+   "output_data": {
+    "notified": ""
+   },
+   "retryable": "",
+   "start_timestamp": "",
+   "status": "",
+   "summary": "",
+   "trigger": {
+    "name": "",
+    "node_id": "",
+    "result": {
+     "message": ""
+    },
+    "source_event_url": "",
+    "status": ""
+   }
+  },
+  "status": "",
+  "succeeded": "",
+  "workflow": ""
+ },
  "lift_containment": {
   "finished": "",
   "hosts": [
@@ -805,6 +898,87 @@
     "status": "",
     "uid": "",
     "uuid": ""
+   }
+  ]
+ },
+ "list_workflow_runs": {
+  "failed": "",
+  "looked_at": "",
+  "runs": [
+   {
+    "activities": [
+     {
+      "end_timestamp": "",
+      "id": "",
+      "name": "",
+      "node_id": "",
+      "result": {},
+      "start_timestamp": "",
+      "status": "",
+      "type": ""
+     }
+    ],
+    "ancestor_executions": [],
+    "contains_mocks": "",
+    "definition_id": "",
+    "definition_name": "",
+    "definition_version": "",
+    "end_timestamp": "",
+    "execution_id": "",
+    "loops": [],
+    "output_data": {},
+    "retryable": "",
+    "start_timestamp": "",
+    "status": "",
+    "summary": "",
+    "trigger": {
+     "name": "",
+     "node_id": "",
+     "result": {
+      "title": ""
+     },
+     "source_event_url": "",
+     "status": ""
+    }
+   }
+  ],
+  "total": ""
+ },
+ "list_workflows": {
+  "total": "",
+  "workflows": [
+   {
+    "actions": {
+     "activity_0": {
+      "id": "",
+      "name": ""
+     }
+    },
+    "conditions": {},
+    "description": "",
+    "enabled": "",
+    "has_validation_errors": "",
+    "id": "",
+    "inputs": [],
+    "labels": [],
+    "last_modified_timestamp": "",
+    "name": "",
+    "on_demand": "",
+    "output_fields": [],
+    "required_inputs": [],
+    "trigger": {
+     "event": "",
+     "name": "",
+     "next": [],
+     "parameters": {
+      "properties": {},
+      "required": [],
+      "type": ""
+     },
+     "type": ""
+    },
+    "vendors": [],
+    "version": ""
    }
   ]
  },
@@ -881,17 +1055,67 @@
      "tags": []
     },
     "display_name": "",
+    "dns_requests": [
+     {
+      "domain_name": "",
+      "interface_index": "",
+      "load_time": "",
+      "request_type": ""
+     }
+    ],
     "email_sent": "",
     "external": "",
+    "falcon_host_link": "",
     "filename": "",
     "filepath": "",
+    "files_written": [
+     {
+      "filename": "",
+      "filepath": "",
+      "timestamp": ""
+     }
+    ],
+    "global_prevalence": "",
+    "grandparent_details": {
+     "cmdline": "",
+     "filename": "",
+     "filepath": "",
+     "local_process_id": "",
+     "process_id": "",
+     "user_name": ""
+    },
+    "host_names": [],
     "id": "",
     "ioc_description": "",
     "ioc_source": "",
     "ioc_type": "",
     "ioc_value": "",
+    "local_address_ip4": "",
+    "local_hostname": "",
+    "local_prevalence": "",
     "local_process_id": "",
+    "mitre_attack": [
+     {
+      "tactic": "",
+      "tactic_id": "",
+      "technique": "",
+      "technique_id": ""
+     }
+    ],
     "name": "",
+    "network_accesses": [
+     {
+      "access_timestamp": "",
+      "access_type": "",
+      "connection_direction": "",
+      "isIPV6": "",
+      "local_address": "",
+      "local_port": "",
+      "protocol": "",
+      "remote_address": "",
+      "remote_port": ""
+     }
+    ],
     "objective": "",
     "parent_details": {
      "cmdline": "",
@@ -911,6 +1135,8 @@
     },
     "pattern_id": "",
     "platform": "",
+    "priority_explanation": [],
+    "priority_value": "",
     "process_id": "",
     "process_start_time": "",
     "product": "",
@@ -921,6 +1147,9 @@
     "severity_name": "",
     "sha256": "",
     "show_in_ui": "",
+    "source_endpoint_address_ip4": "",
+    "source_hosts": [],
+    "source_ips": [],
     "source_products": [],
     "source_vendors": [],
     "status": "",
@@ -932,7 +1161,8 @@
     "timestamp": "",
     "type": "",
     "updated_timestamp": "",
-    "user_name": ""
+    "user_name": "",
+    "users": []
    }
   ],
   "errors": [],
@@ -1268,6 +1498,58 @@
   "scan_id": "",
   "status": ""
  },
+ "start_workflow": {
+  "can_retry": "",
+  "execution_id": "",
+  "failed_actions": [],
+  "finished": "",
+  "message": "",
+  "output": {
+   "notified": ""
+  },
+  "run": {
+   "activities": [
+    {
+     "end_timestamp": "",
+     "id": "",
+     "name": "",
+     "node_id": "",
+     "result": {},
+     "start_timestamp": "",
+     "status": "",
+     "type": ""
+    }
+   ],
+   "ancestor_executions": [],
+   "contains_mocks": "",
+   "definition_id": "",
+   "definition_name": "",
+   "definition_version": "",
+   "end_timestamp": "",
+   "execution_id": "",
+   "loops": [],
+   "output_data": {
+    "notified": ""
+   },
+   "retryable": "",
+   "start_timestamp": "",
+   "status": "",
+   "summary": "",
+   "trigger": {
+    "name": "",
+    "node_id": "",
+    "result": {
+     "message": ""
+    },
+    "source_event_url": "",
+    "status": ""
+   }
+  },
+  "status": "",
+  "succeeded": "",
+  "workflow": "",
+  "workflow_id": ""
+ },
  "triage_host": {
   "clean_up": [
    {
@@ -1457,5 +1739,87 @@
   "errors": [],
   "file_ids": [],
   "updated": ""
+ },
+ "update_workflow": {
+  "was_enabled": "",
+  "workflow": {
+   "actions": {
+    "activity_0": {
+     "id": "",
+     "name": ""
+    }
+   },
+   "conditions": {},
+   "description": "",
+   "enabled": "",
+   "has_validation_errors": "",
+   "id": "",
+   "inputs": [],
+   "labels": [],
+   "last_modified_timestamp": "",
+   "name": "",
+   "on_demand": "",
+   "output_fields": [],
+   "required_inputs": [],
+   "trigger": {
+    "event": "",
+    "name": "",
+    "next": [],
+    "type": ""
+   },
+   "vendors": [],
+   "version": ""
+  }
+ },
+ "update_workflow_run": {
+  "can_retry": "",
+  "execution_id": "",
+  "failed_actions": [],
+  "finished": "",
+  "message": "",
+  "output": {
+   "request": ""
+  },
+  "run": {
+   "activities": [
+    {
+     "end_timestamp": "",
+     "id": "",
+     "name": "",
+     "node_id": "",
+     "result": {},
+     "start_timestamp": "",
+     "status": "",
+     "type": ""
+    }
+   ],
+   "ancestor_executions": [],
+   "contains_mocks": "",
+   "definition_id": "",
+   "definition_name": "",
+   "definition_version": "",
+   "end_timestamp": "",
+   "execution_id": "",
+   "loops": [],
+   "output_data": {
+    "request": ""
+   },
+   "retryable": "",
+   "start_timestamp": "",
+   "status": "",
+   "summary": "",
+   "trigger": {
+    "name": "",
+    "node_id": "",
+    "result": {
+     "title": ""
+    },
+    "source_event_url": "",
+    "status": ""
+   }
+  },
+  "status": "",
+  "succeeded": "",
+  "workflow": ""
  }
 }

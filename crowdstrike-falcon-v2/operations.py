@@ -1,5 +1,6 @@
 """One function per operation. Lists come back under a name (alerts, hosts, ...) with `total`, the number that match in Falcon.
 Ids that do not exist are listed in `errors`; when none exists, the operation fails with Falcon's text."""
+import json
 import re
 import time
 
@@ -905,8 +906,150 @@ def get_user_options(config, params):
     return _options(lambda: ['%s %s (%s)' % (u.get('first_name') or '', u.get('last_name') or '', u.get('uid')) for u in list_users(config, {'limit': 500})['users']])
 
 
+def get_workflow_options(config, params):
+    return _options(lambda: ['%s (%s)' % (d['name'], d['id']) for d in list_workflows(config, {'limit': 500, 'on_demand_only': True, 'enabled_only': True})['workflows']])
+
+
 def get_host_group_options(config, params):
     return _options(lambda: ['%s (%s)' % (g.get('name'), g.get('id')) for g in list_host_groups(config, {'limit': 500})['host_groups']])
+
+
+# ---- Fusion workflows
+
+RUN_ENDED = ('completed', 'failed', 'cancelled', 'canceled')
+STARTS_ITSELF = ('signal', 'scheduled')  # any other kind of trigger is left for Falcon to accept or refuse
+WORKFLOW = {'read': 'Workflow: READ', 'write': 'Workflow: WRITE'}
+
+
+def _workflow_row(d):
+    trigger = d.get('trigger') or {}
+    schema = trigger.get('parameters') or {}
+    return dict(d, on_demand=str(trigger.get('type') or '').replace('-', ' ').lower() == 'on demand', inputs=sorted(schema.get('properties') or {}),
+                required_inputs=schema.get('required') or [])
+
+
+def _workflows(falcon, query=None, limit=500, offset=0, sort='name.asc'):
+    body = falcon.call('GET', '/workflows/combined/definitions/v1', {'filter': query, 'limit': limit, 'offset': offset, 'sort': sort}, scope=WORKFLOW['read'])
+    return [_workflow_row(d) for d in body.get('resources') or []], _total(body, body.get('resources') or [])
+
+
+def _workflow(falcon, value):
+    """One workflow given by ID or exact name."""
+    whole = str(value or '').strip()
+    if not whole:
+        raise ConnectorError('Workflow is required.')
+    value = picked(whole) if HOST_ID.match(picked(whole).lower()) else whole  # a name may hold brackets itself
+    if HOST_ID.match(value.lower()):  # an ID looks like that of a host: 32 hexadecimal digits
+        rows = _workflows(falcon, equals('id', [value.lower()]))[0]
+    else:  # Falcon finds a name only as name.raw; the exact one is picked here
+        rows = [d for d in _workflows(falcon, like('name.raw', '*%s*' % value.strip('*')))[0] if d['name'].lower() == value.lower()]
+    if len(rows) != 1:
+        raise ConnectorError('%s workflow has the ID or name "%s".' % ('No' if not rows else 'More than one', value) + (' Use its ID.' if rows else ''))
+    return rows[0]
+
+
+def list_workflows(config, params):
+    limit, offset = _page(params, 500)
+    name = params.get('name')
+    kept, total = _workflows(Falcon(config), all_of(like('name.raw', name), 'enabled:true' if yes(params.get('enabled_only')) else None, params.get('filter')), limit, offset)
+    if yes(params.get('on_demand_only')):
+        kept = [d for d in kept if d['on_demand']]
+        total = len(kept)
+    return {'workflows': kept, 'total': total}
+
+
+def _run(falcon, run_id, just_started=False):
+    try:
+        row = (falcon.call('GET', '/workflows/entities/execution-results/v1', {'ids': [run_id]}, scope=WORKFLOW['read']).get('resources') or [{}])[0]
+    except FalconError as err:
+        if not (just_started and err.status == 404):
+            raise
+        row = {}  # Falcon does not show the run yet
+    ended = str(row.get('end_timestamp') or '')
+    return dict({'execution_id': run_id, 'status': 'In progress'}, **row, finished=str(row.get('status')).lower() in RUN_ENDED or bool(ended and not ended.startswith('0001')))
+
+
+def _json_object(value, name):
+    if blank(value):
+        return {}
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            pass
+    if not isinstance(value, dict):
+        raise ConnectorError('%s must be a JSON object, such as {"message": "hello"}.' % name)
+    return value
+
+
+def _run_result(row):
+    failed = [a.get('name') for a in row.get('activities') or [] if str(a.get('status')).lower() == 'failed']
+    return {'execution_id': row.get('execution_id'), 'workflow': row.get('definition_name'), 'status': row.get('status'), 'finished': row['finished'],
+            'succeeded': str(row.get('status')).lower() == 'completed', 'output': row.get('output_data') or {}, 'message': row.get('summary') or '', 'failed_actions': failed,
+            'can_retry': bool(row.get('retryable')), 'run': {k: v for k, v in row.items() if k != 'finished'}}
+
+
+def start_workflow(config, params):
+    falcon = Falcon(config)
+    flow, given = _workflow(falcon, params.get('workflow')), _json_object(params.get('inputs'), 'Inputs')
+    kind = (flow.get('trigger') or {}).get('type')
+    if str(kind).lower() in STARTS_ITSELF:
+        raise ConnectorError('The workflow "%s" starts by itself (%s). Only one with an on-demand trigger can be started from here.' % (
+            flow['name'], kind))
+    if not flow.get('enabled'):
+        raise ConnectorError('The workflow "%s" is switched off in Falcon.' % flow['name'])
+    missing = [k for k in flow['required_inputs'] if blank(given.get(k))]
+    if missing:
+        raise ConnectorError('The workflow "%s" needs these inputs: %s.' % (flow['name'], ', '.join(missing)))
+    query = {'definition_id': [flow['id']], 'key': text(params, 'key', 'Key', False), 'source_event_url': text(params, 'source_url', 'Source Link', False)}
+    # Repeated after a lost answer only with a key, which Falcon uses to tell a repeat: without one the workflow could run twice.
+    started = falcon.call('POST', '/workflows/entities/execute/v1', query, body=given, scope=WORKFLOW['write'], safe=bool(query['key'])).get('resources') or []
+    if not started:
+        raise ConnectorError('Falcon did not say which run it started for "%s".' % flow['name'])
+    row = _wait(lambda: _run(falcon, started[0], True), lambda r: r['finished'], number(params.get('wait_seconds'), 'Wait', 60, 0, 1800))
+    return dict(_run_result(row), workflow=flow['name'], workflow_id=flow['id'])
+
+
+def get_workflow_run(config, params):
+    falcon, run_id = Falcon(config), text(params, 'execution_id', 'Execution ID')
+    return _run_result(_wait(lambda: _run(falcon, run_id), lambda r: r['finished'], number(params.get('wait_seconds'), 'Wait', 0, 0, 1800)))
+
+
+def list_workflow_runs(config, params):
+    """Falcon has no filter for the status or the time of a run, so the newest ones are read and picked here."""
+    falcon = Falcon(config)
+    flow = _workflow(falcon, params['workflow'])['id'] if not blank(params.get('workflow')) else None
+    wanted = {s.lower() for s in many(params.get('status'), 'Status', False)}
+    after = epoch(moment(params.get('started_after'), 'Started After')) or 0
+    limit, rows, seen, total = number(params.get('limit'), 'Limit', 100, 1, 500), [], 0, 0
+    while seen < 2000 and len(rows) < limit:
+        body = falcon.call('GET', '/workflows/combined/executions/v1', {'filter': equals('definition_id', [flow]) if flow else None, 'limit': 100, 'offset': seen,
+                                                                       'sort': 'start_timestamp.desc'}, scope=WORKFLOW['read'])
+        page = body.get('resources') or []
+        total, seen = _total(body, page), seen + len(page)
+        young = [r for r in page if (epoch(r.get('start_timestamp')) or 0) >= after]
+        rows += [r for r in young if not wanted or str(r.get('status')).lower() in wanted]
+        if not page or len(young) < len(page) or seen >= total:
+            break
+    return {'runs': rows[:limit], 'total': len(rows[:limit]), 'looked_at': seen, 'failed': sum(str(r.get('status')).lower() == 'failed' for r in rows[:limit])}
+
+
+def update_workflow_run(config, params):
+    falcon, run_id = Falcon(config), text(params, 'execution_id', 'Execution ID')
+    action = _choice(params.get('action'), {'Retry': 'resume', 'Cancel': 'cancel'}, 'Action')
+    if not action:
+        raise ConnectorError('Action is required.')
+    falcon.call('POST', '/workflows/entities/execution-actions/v1', {'action_name': action}, body={'ids': [run_id]}, scope=WORKFLOW['write'])
+    return _run_result(_wait(lambda: _run(falcon, run_id), lambda r: r['finished'], number(params.get('wait_seconds'), 'Wait', 60, 0, 1800)))
+
+
+def update_workflow(config, params):
+    falcon = Falcon(config)
+    flow, action = _workflow(falcon, params.get('workflow')), _choice(params.get('action'), {'Enable': 'enable', 'Disable': 'disable', 'Stop All Runs': 'cancel'}, 'Action')
+    if not action:
+        raise ConnectorError('Action is required.')
+    falcon.call('POST', '/workflows/entities/definition-actions/v1', {'action_name': action}, body={'ids': [flow['id']]}, scope=WORKFLOW['write'])
+    return {'workflow': _workflow(falcon, flow['id']), 'was_enabled': bool(flow.get('enabled'))}
 
 
 OPERATIONS = {f.__name__: f for f in (
@@ -914,7 +1057,8 @@ OPERATIONS = {f.__name__: f for f in (
     update_host_tags, list_host_groups, update_host_group, search_indicators, create_indicators, update_indicators, delete_indicators,
     find_hosts_by_indicator, get_processes, run_command, get_command_result, get_file, run_script, triage_host, find_on_hosts, clean_up_host,
     list_response_files, close_session, search_quarantined_files, update_quarantined_files, start_scan, get_scan, search_vulnerabilities, search_cases,
-    get_case, create_case, update_case, search_events, list_users, call_api, get_user_options, get_host_group_options)}
+    get_case, create_case, update_case, search_events, list_users,
+    list_workflows, start_workflow, get_workflow_run, list_workflow_runs, update_workflow_run, update_workflow, call_api, get_user_options, get_host_group_options, get_workflow_options)}
 
 
 def check_health(config):
