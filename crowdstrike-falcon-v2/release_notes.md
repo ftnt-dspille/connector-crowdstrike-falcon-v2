@@ -1,4 +1,4 @@
-## 1.0.19
+## 1.0.20
 
 - Run Script on Hosts: runs your own script on up to 100 hosts at the same time, with arguments, a timeout, and the output and exit code of each host.
 - Triage Host: looks a Windows or Linux host over and says what deserves a look first: programs in temporary folders and whom they talk to, what starts by itself, new files.

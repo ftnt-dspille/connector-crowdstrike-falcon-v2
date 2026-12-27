@@ -1,5 +1,5 @@
 # Source of the sample playbook collection. Build playbooks.json with scripts/build_playbooks.sh.
-collection: Sample - CrowdStrike Falcon v2 - 1.0.19
+collection: Sample - CrowdStrike Falcon v2 - 1.0.20
 description: 'Use-case playbooks for the CrowdStrike Falcon v2 connector. Each does one job end to end, asks a person before it cuts off, blocks, releases or deletes something, reads back what it changed, and writes a plain-language summary.'
 visible: true
 playbooks:
@@ -2113,7 +2113,7 @@ playbooks:
   - name: Ask
     type: manual_input
     title: 'Delete this file from {{ vars.steps.Search.data.found_on | join(", ") | truncate(80) }}?'
-    description: '<table><tr><td><b>Host</b></td><td><b>File</b></td><td><b>SHA256</b></td></tr>{% for f in vars.found[:30] %}<tr><td>{{ f.hostname | e }}</td><td>{{ f.path | e }}</td><td>{{ f.sha256 }}</td></tr>{% endfor %}</table><p>Programs that run from them are stopped. Deleted files do not come back.</p>'
+    description: '<ul>{% for f in vars.found[:30] %}<li><b>{{ f.hostname | e }}</b>: {{ f.path | e }}<br>SHA256 {{ f.sha256 }}</li>{% endfor %}</ul><p>Programs that run from them are stopped. Deleted files do not come back.</p>'
     options:
     - {display: Delete, primary: true, next: Remove}
     - {display: Cancel, next: Declined}
