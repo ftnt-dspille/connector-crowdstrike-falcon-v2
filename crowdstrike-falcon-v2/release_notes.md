@@ -1,4 +1,4 @@
-## 1.0.21
+## 1.0.22
 
 - Fusion workflows: list them, start one on demand with its inputs and wait for its result, read and list runs, retry or cancel a run, and switch a workflow on or off.
 - Three use cases for them: start a workflow from an alert, retry the runs that failed, and pause a workflow that misfires.

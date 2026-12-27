@@ -12,7 +12,7 @@ use_cases: [containment, triage, ingestion]
 tags: [crowdstrike, edr, falcon]
 author: ftnt-dspille
 author_id: 99558074
-version: 1.0.21
+version: 1.0.22
 license: MIT
 published: 2026-12-25
 source: https://github.com/ftnt-dspille/connector-crowdstrike-falcon-v2

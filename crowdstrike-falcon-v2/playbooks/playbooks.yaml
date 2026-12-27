@@ -1,5 +1,5 @@
 # Source of the sample playbook collection. Build playbooks.json with scripts/build_playbooks.sh.
-collection: Sample - CrowdStrike Falcon v2 - 1.0.21
+collection: Sample - CrowdStrike Falcon v2 - 1.0.22
 description: 'Use-case playbooks for the CrowdStrike Falcon v2 connector. Each does one job end to end, asks a person before it cuts off, blocks, releases or deletes something, reads back what it changed, and writes a plain-language summary.'
 visible: true
 playbooks:
@@ -2442,7 +2442,7 @@ playbooks:
   - name: Summary
     type: set_variable
     vars:
-      summary: '{% if vars.steps.Wait_for_the_End.data.succeeded %}The workflow "{{ vars.steps.Wait_for_the_End.data.workflow }}" ran in Falcon and completed.{% elif vars.steps.Wait_for_the_End.data.finished %}The workflow "{{ vars.steps.Wait_for_the_End.data.workflow }}" ended as {{ vars.steps.Wait_for_the_End.data.status }}. {{ vars.steps.Wait_for_the_End.data.message }}{% if vars.steps.Wait_for_the_End.data.can_retry %} It can be retried with "Fix: Retry Failed Falcon Workflow Runs".{% endif %}{% else %}The workflow "{{ vars.steps.Wait_for_the_End.data.workflow }}" is still running after ten minutes. Run ID: {{ vars.steps.Wait_for_the_End.data.execution_id }}.{% endif %} Reason: {{ vars.steps.Ask.input.reason }}'
+      summary: '{% if vars.steps.Wait_for_the_End.data.succeeded %}The workflow "{{ vars.steps.Wait_for_the_End.data.workflow }}" ran in Falcon and completed.{% elif vars.steps.Wait_for_the_End.data.finished %}The workflow "{{ vars.steps.Wait_for_the_End.data.workflow }}" ended as {{ vars.steps.Wait_for_the_End.data.status }}{% if vars.steps.Wait_for_the_End.data.message %}: {{ vars.steps.Wait_for_the_End.data.message | trim(".") }}{% endif %}.{% if vars.steps.Wait_for_the_End.data.can_retry %} It can be retried with "Fix: Retry Failed Falcon Workflow Runs".{% endif %}{% else %}The workflow "{{ vars.steps.Wait_for_the_End.data.workflow }}" is still running after ten minutes. Run ID: {{ vars.steps.Wait_for_the_End.data.execution_id }}.{% endif %} Reason: {{ vars.steps.Ask.input.reason }}'
       table: '{% if vars.steps.Wait_for_the_End.data.output or vars.steps.Wait_for_the_End.data.failed_actions %}<ul>{% for k, v in vars.steps.Wait_for_the_End.data.output.items() %}<li><b>{{ k | e }}</b>: {{ v | string | truncate(400) | e }}</li>{% endfor %}{% for a in vars.steps.Wait_for_the_End.data.failed_actions %}<li>Failed action: {{ a | e }}</li>{% endfor %}</ul>{% endif %}'
     next: Started from an Alert
   - name: Not Started
