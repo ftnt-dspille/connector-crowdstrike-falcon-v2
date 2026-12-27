@@ -6,7 +6,8 @@ CrowdStrike Falcon connector that ships with FortiSOAR.
 
 **Status.** Every operation is tested against a mock of the Falcon API that keeps its state. Every playbook and the ingestion ran on a
 FortiSOAR against that mock, each with a working case and a refused one. On a real Falcon tenant the
-searches and look-ups work. Changes, real time response commands, scans, processes, cases and quarantined files are not tested there yet;
+searches and look-ups work, and so do creating, editing and deleting an indicator, alert tags, and containing a Linux host and releasing it.
+The other changes, real time response commands, scans, processes, cases and quarantined files are not tested there yet;
 [docs/research.md](docs/research.md) lists what is left to check.
 
 ## What it covers
