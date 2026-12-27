@@ -4822,7 +4822,7 @@
     {
       "operation": "list_workflow_runs",
       "title": "List Workflow Runs",
-      "description": "Returns the newest runs. Falcon cannot search runs by status or time, so the newest 2000 at most are read and picked here.",
+      "description": "Searches the runs of Fusion workflows, newest first.",
       "category": "investigation",
       "annotation": "list_workflow_runs",
       "enabled": true,
@@ -4868,6 +4868,16 @@
           "placeholder": "24h"
         },
         {
+          "name": "filter",
+          "title": "More Conditions (FQL)",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above.",
+          "tooltip": "(Optional) Further conditions in Falcon Query Language. They apply in addition to the fields above."
+        },
+        {
           "name": "limit",
           "title": "Limit",
           "type": "integer",
@@ -4877,11 +4887,21 @@
           "description": "(Optional) How many to return, 500 at most.",
           "tooltip": "(Optional) How many to return, 500 at most.",
           "value": 100
+        },
+        {
+          "name": "offset",
+          "title": "Offset",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many to skip, to read the next page.",
+          "tooltip": "(Optional) How many to skip, to read the next page.",
+          "value": 0
         }
       ],
       "output_schema": {
         "failed": "",
-        "looked_at": "",
         "runs": [
           {
             "activities": [

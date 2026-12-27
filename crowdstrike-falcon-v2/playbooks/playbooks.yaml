@@ -2557,7 +2557,7 @@ playbooks:
     connector: crowdstrike-falcon-v2
     operation: list_workflow_runs
     params:
-      started_after: 7d
+      filter: 'id:[''{{ vars.retry | join("'',''") }}'']'
       limit: 500
     next: Summary
   - name: Summary

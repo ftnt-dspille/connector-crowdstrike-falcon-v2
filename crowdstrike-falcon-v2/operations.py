@@ -1016,22 +1016,14 @@ def get_workflow_run(config, params):
 
 
 def list_workflow_runs(config, params):
-    """Falcon has no filter for the status or the time of a run, so the newest ones are read and picked here."""
     falcon = Falcon(config)
     flow = _workflow(falcon, params['workflow'])['id'] if not blank(params.get('workflow')) else None
-    wanted = {s.lower() for s in many(params.get('status'), 'Status', False)}
-    after = epoch(moment(params.get('started_after'), 'Started After')) or 0
-    limit, rows, seen, total = number(params.get('limit'), 'Limit', 100, 1, 500), [], 0, 0
-    while seen < 2000 and len(rows) < limit:
-        body = falcon.call('GET', '/workflows/combined/executions/v1', {'filter': equals('definition_id', [flow]) if flow else None, 'limit': 100, 'offset': seen,
-                                                                       'sort': 'start_timestamp.desc'}, scope=WORKFLOW['read'])
-        page = body.get('resources') or []
-        total, seen = _total(body, page), seen + len(page)
-        young = [r for r in page if (epoch(r.get('start_timestamp')) or 0) >= after]
-        rows += [r for r in young if not wanted or str(r.get('status')).lower() in wanted]
-        if not page or len(young) < len(page) or seen >= total:
-            break
-    return {'runs': rows[:limit], 'total': len(rows[:limit]), 'looked_at': seen, 'failed': sum(str(r.get('status')).lower() == 'failed' for r in rows[:limit])}
+    # Falcon finds a status only as ui_status: a filter on status is accepted and matches nothing.
+    query = all_of(equals('definition_id', flow), equals('ui_status', params.get('status')), since('started_timestamp', params.get('started_after'), 'Started After'), params.get('filter'))
+    limit, offset = _page(params, 500)
+    body = falcon.call('GET', '/workflows/combined/executions/v1', {'filter': query, 'limit': limit, 'offset': offset, 'sort': 'started_timestamp.desc'}, scope=WORKFLOW['read'])
+    rows = body.get('resources') or []
+    return {'runs': rows, 'total': _total(body, rows), 'failed': sum(str(r.get('status')).lower() == 'failed' for r in rows)}
 
 
 def update_workflow_run(config, params):

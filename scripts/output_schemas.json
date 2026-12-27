@@ -903,7 +903,6 @@
  },
  "list_workflow_runs": {
   "failed": "",
-  "looked_at": "",
   "runs": [
    {
     "activities": [

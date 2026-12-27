@@ -239,9 +239,9 @@ OPERATIONS = {
         field('source_url', 'Source Link', 'text', 'Address of what caused this, such as the alert in FortiSOAR. Kept with the run in Falcon.'),
         field('key', 'Key', 'text', 'Falcon uses it to recognise a repeat, so the same key does not start the workflow twice.'), wait(60, 'How long to wait for the end. 0: do not wait.')]),
     'get_workflow_run': ('Get Workflow Run', 'Returns the status, output and failed actions of a run.', INVESTIGATE, [RUN], [RUN_ID, wait(0, 'How long to wait for the end.')]),
-    'list_workflow_runs': ('List Workflow Runs', 'Returns the newest runs. Falcon cannot search runs by status or time, so the newest 2000 at most are read and picked here.', INVESTIGATE, ['GET %scombined/executions/v1' % WORKFLOWS], [
+    'list_workflow_runs': ('List Workflow Runs', 'Searches the runs of Fusion workflows, newest first.', INVESTIGATE, ['GET %scombined/executions/v1' % WORKFLOWS], [
         workflow('Only runs of this workflow.', False), picks('status', 'Status', ['In progress', 'Completed', 'Failed', 'Cancelled'], 'Only runs with this status.'),
-        field('started_after', 'Started After', 'text', AFTER, placeholder='24h'), limit(100, 500)], [([DEFINITIONS], 'Workflow is given')]),
+        field('started_after', 'Started After', 'text', AFTER, placeholder='24h'), FQL, limit(100, 500), OFFSET], [([DEFINITIONS], 'Workflow is given')]),
     'update_workflow_run': ('Retry or Cancel Workflow Run', 'Retries a failed run from where it stopped, or cancels one that is running.', REMEDIATE, ['POST %sentities/execution-actions/v1' % WORKFLOWS, RUN], [
         RUN_ID, pick('action', 'Action', ['Retry', 'Cancel'], 'What to do.', None, True), wait(60, 'How long to wait for the end.')]),
     'update_workflow': ('Enable or Disable Workflow', 'Switches a Fusion workflow on or off, or stops all of its runs.', CONTAIN, [DEFINITIONS, 'POST %sentities/definition-actions/v1' % WORKFLOWS], [

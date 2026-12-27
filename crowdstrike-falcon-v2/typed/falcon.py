@@ -314,7 +314,6 @@ class WorkflowRun(Model):
 
 class WorkflowRuns(Model):
     total: int
-    looked_at: int
     failed: int
     runs: List[Dict[str, Any]]
 
