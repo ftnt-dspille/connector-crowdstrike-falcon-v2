@@ -1,7 +1,9 @@
-## 1.0.12
+## 1.0.15
 
-- The description of an ingested alert is a card: how serious, who and where, what happened, and the process tree and details without table lines.
+- The description of an ingested alert uses the same card as the FortiNDR Cloud connector: title and labels on top, then the detection, what ran and a table of indicators.
 - Alerts of network products such as FortiNDR say in plain words what the device did, what to check, and how unusual that is. They reach Falcon with only a name, an address and the link of a MITRE page.
+- An alert of a network product has the address of the device in its name when Falcon knows no host name.
+- The ingestion also fills the destination domain.
 
 ## 1.0.11
 

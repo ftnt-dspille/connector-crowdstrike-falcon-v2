@@ -62,25 +62,31 @@ def test_the_description_is_safe_and_hides_the_link_from_the_search_for_indicato
     link = 'https://falcon.example.com/unified-detections/' + 'a1' * 16
     page = flat(description='<script>alert(1)</script>', filename='<b>.exe', cmdline='"><img src=x>', falcon_host_link=link)['description_html']
     assert '<script' not in page and '<img' not in page and '&lt;script&gt;' in page
-    assert 'a1a1a1' not in page and 'falcon.example.com' not in page and 'Open in Falcon' in page
-    assert 'Open in Falcon' not in flat(falcon_host_link='javascript:alert(1)')['description_html']
+    assert 'a1a1a1' not in page and 'falcon.example.com' not in page and 'Falcon&nbsp;&#8599;' in page
+    assert '&#8599;' not in flat(falcon_host_link='javascript:alert(1)')['description_html']
 
 
-def test_a_network_alert_says_what_happened_and_fits_on_the_page():
-    """The page cuts a description after about 250 characters. Alerts of FortiNDR bring a name, an address and the link of a MITRE page."""
+def test_a_network_alert_says_what_happened_and_what_to_check():
+    """Alerts of FortiNDR bring a name, an address and the link of a MITRE page. The page cuts a description after 50 words."""
     words = part('network_words')
     why = ['[MOD] Category could not be assigned an ML score', '[MOD] Detection type rarity: Medium (top 52%, last seen 21 hours ago)']
     base = {'product': 'thirdparty', 'source_products': ['Fortinet Fortindr'], 'source_ips': ['198.51.100.200'], 'severity': 50, 'status': 'new',
-            'description': 'https://attack.mitre.org/techniques/T1105', 'priority_value': 100, 'priority_explanation': why}
+            'timestamp': '2026-01-02T03:04:05Z', 'description': 'https://attack.mitre.org/techniques/T1105', 'technique_id': 'T1105', 'priority_value': 100, 'priority_explanation': why}
 
     def text(**more):
         page = flat(**{**base, **more})['description_html']
-        assert 'attack.mitre' not in page and 'ML score' not in page
-        return re.sub(r'\s+', ' ', re.sub('<[^>]+>', ' ', page)).replace('&nbsp;', ' ')
+        assert 'attack.mitre' not in page and 'ML score' not in page  # the box would take the names in links for indicators
+        return ' '.join(re.sub('<[^>]+>', ' ', page).split())
     shown = text(display_name='Executable Retrieved with Minimal HTTP Headers', tactic='Command and Control')
-    assert '198.51.100.200 fetched a program' in shown.replace('  ', ' ') and 'Check: ' in shown
-    assert 'Seen now and then, last seen 21 hours ago, priority 100 of 100' in shown
+    assert '198.51.100.200 fetched a program' in shown and 'Seen now and then' in shown and 'T1105' in shown and 'Last one like it 21 hours ago' in shown
+    assert len(shown[:shown.index('Seen (UTC)')].split()) <= 50  # what happened, what to check and the device come before the cut
     for did, check in [r[1:] for r in words.BY_NAME] + list(words.BY_TACTIC.values()):
-        assert len(did + check) <= 150, did
-    assert 'matched this detection' in text(display_name='Test rule 2')
+        assert len((did + ' ' + check).split()) <= 27, did
     assert 'They wrote this' in text(display_name='Test rule 2', description='They wrote this')
+    assert flat(**base, display_name='X')['device_label'] == '198.51.100.200' and flat(source_ips=['198.51.100.200'])['device_label'] == ''
+
+
+def test_indicators_are_listed_once_and_only_outside_addresses():
+    page = flat(sha256='ab' * 32, ioc_type='hash_sha256', ioc_value='ab' * 32, dns_requests=[{'domain_name': 'evil.example.net'}] * 2,
+                network_accesses=[{'remote_address': '10.0.0.5'}, {'remote_address': '203.0.113.45'}])
+    assert page['description_html'].count('ab' * 32) == 1 and 'Indicators (3)' in page['description_html'] and page['first_domain'] == 'evil.example.net'

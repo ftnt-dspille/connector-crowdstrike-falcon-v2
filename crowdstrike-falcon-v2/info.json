@@ -1,7 +1,7 @@
 {
   "name": "crowdstrike-falcon-v2",
   "label": "CrowdStrike Falcon v2",
-  "version": "1.0.12",
+  "version": "1.0.15",
   "description": "Works with alerts, hosts, cases, custom indicators, real time response, quarantine, scans, vulnerabilities and event search of CrowdStrike Falcon. Status: every operation is tested against a mock of the Falcon API. Live-tested on a real Falcon tenant: the searches and look-ups, creating, editing and deleting an indicator, and alert tags. Not live-tested: the other changes, real time response commands, scans, processes, cases and quarantined files.",
   "publisher": "Community",
   "cs_approved": false,

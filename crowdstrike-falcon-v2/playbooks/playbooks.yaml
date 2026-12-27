@@ -1,5 +1,5 @@
 # Source of the sample playbook collection. Build playbooks.json with scripts/build_playbooks.sh.
-collection: Sample - CrowdStrike Falcon v2 - 1.0.12
+collection: Sample - CrowdStrike Falcon v2 - 1.0.15
 description: 'Use-case playbooks for the CrowdStrike Falcon v2 connector. Each does one job end to end, asks a person before it cuts off, blocks, releases or deletes something, reads back what it changed, and writes a plain-language summary.'
 visible: true
 playbooks:

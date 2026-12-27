@@ -74,7 +74,7 @@ def spec():
     version = json.loads((HERE.parent / 'info.json').read_text())['version']
     return IngestionSpec(
         slug='crowdstrike-falcon-v2', label=LABEL, module='alerts', records_path='alerts', source_id_field='composite_id', source_id_prefix='crowdstrike-',
-        name_template="{{ (vars.item.display_name ~ ' on ' ~ vars.item.hostname if vars.item.hostname else vars.item.display_name) | truncate(250) }}",
+        name_template="{{ (vars.item.display_name ~ ' on ' ~ vars.item.device_label if vars.item.device_label else vars.item.display_name) | truncate(250) }}",
         description_template='{{ vars.item.description_html }}', severity_field='severity_name',
         severity_map={'critical': 'Critical', 'high': 'High', 'medium': 'Medium', 'low': 'Low', 'informational': 'Minimal'}, default_severity='Medium',
         extra_fields={
@@ -83,7 +83,7 @@ def spec():
             'priorityWeight': "{{ vars.item.priority | default(0, true) | int }}", 'mitreattackid': item('technique_id'), 'mitreTechnique': item('technique'),
             'hostName': item('hostname'), 'computerName': item('hostname'), 'hostIPAddress': item('host_ip'), 'hostMACAddress': item('host_mac'), 'deviceUID': item('host_id'),
             'deviceType': choice('AssetCategory', 'device_type'), 'domain': item('host_domain'), 'userName': item('user_name'), 'userDetails': item('user_principal'),
-            'sourceIp': item('source_ip'), 'destinationIp': item('destination_ip'), 'destinationPort': item('destination_port'),
+            'sourceIp': item('source_ip'), 'destinationIp': item('destination_ip'), 'destinationPort': item('destination_port'), 'destinationDomain': item('first_domain'),
             'fileName': item('filename'), 'filePath': item('filepath'), 'fileHash': item('sha256'), 'commandLine': item('cmdline'), 'decodedCommandLine': item('decoded_cmdline'),
             'processName': item('process_name'), 'processId': item('process_id'), 'processGuid': item('process_guid'), 'processTree': item('process_tree'),
             'parentProcessName': item('parent_name'), 'parentProcessPid': item('parent_process_id'), 'parentProcessCmdLine': item('parent_cmdline'),
