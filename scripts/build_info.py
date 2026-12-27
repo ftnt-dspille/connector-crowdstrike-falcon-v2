@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = '1.0.15'
+VERSION = '1.0.19'
 SCOPES = json.loads((ROOT / 'scripts/scopes.json').read_text())
 SCHEMAS = ROOT / 'scripts/output_schemas.json'
 SCHEMAS = json.loads(SCHEMAS.read_text()) if SCHEMAS.exists() else {}
@@ -76,6 +76,7 @@ ACTIONS = ['Detect Only', 'Block', 'Block, Hide Detection', 'Allow', 'No Action'
 RTR = '/real-time-response/entities/'
 SESSION = ['POST %ssessions/v1' % RTR, 'DELETE %ssessions/v1' % RTR]
 NAMES = 'GET /devices/queries/devices/v1'
+SCRIPT = SESSION + ['POST /devices/entities/devices/v2', 'POST %sadmin-command/v1' % RTR, 'GET %sadmin-command/v1' % RTR]
 GROUP_NAMES = 'GET /devices/queries/host-groups/v1'
 
 # operation: title, what it does, category, API calls it always makes, fields, API calls only some inputs need: (calls, when)
@@ -162,6 +163,22 @@ OPERATIONS = {
                  SESSION + ['POST %sactive-responder-command/v1' % RTR, 'GET %sfile/v2' % RTR, 'GET %sextracted-file-contents/v1' % RTR], [
         HOST, field('path', 'File Path', 'text', 'Full path of the file on the host.', True, placeholder='C:\\Users\\j.doe\\Downloads\\invoice.docm'),
         wait(120, 'How long to wait for the upload. Raise it for a large file.')]),
+    'run_script': ('Run Script on Hosts', 'Runs your own script on one or many hosts at the same time and returns the output and exit code of each. PowerShell on Windows, a shell on Linux and Mac.', REMEDIATE, SCRIPT, [
+        HOSTS, field('script', 'Script', 'textarea', 'The text of the script. It runs as SYSTEM or root. It must not have three backticks in a row.', True, placeholder='systemctl status sshd'),
+        field('arguments', 'Arguments', 'textarea', 'One per line. The script gets them as $args[0], $args[1] in PowerShell and $1, $2 in a shell. They are quoted for you.'),
+        pick('platform', 'Script Is For', ['Any', 'Windows', 'Linux', 'Mac'], 'Hosts of another platform are left alone.', 'Any'),
+        field('timeout_seconds', 'Timeout (Seconds)', 'integer', 'Falcon stops the script after this time. 600 at most.', value=60),
+        flag('queue_offline', 'Queue if Offline', 'If a host is offline, run the script when it comes back. Read the output later with Get Command Result, Level Administrator.')]),
+    'triage_host': ('Triage Host', 'Looks a Windows or Linux host over: processes, connections, logins, what starts by itself, and new programs in temporary folders. Returns them as lists, with what deserves a look first. Changes nothing.', INVESTIGATE, SCRIPT, [
+        HOST, field('days', 'Days', 'integer', 'How many days back to look for new files and logins.', value=3)]),
+    'find_on_hosts': ('Find File or Process on Hosts', 'Searches hosts, now and live, for a file or a running process by name, path or SHA256. Changes nothing.', INVESTIGATE, SCRIPT, [
+        HOSTS, field('value', 'File or Process', 'text', 'A SHA256, a full path, or a name. * in a name stands for any text.', True, placeholder='updater.exe'),
+        field('folders', 'Folders', 'text', 'Where to look for a name or SHA256, separated by commas. Empty: the folders of users, programs of users and temporary files.', placeholder='C:\\Users, D:\\Shares')]),
+    'clean_up_host': ('Clean Up Host', 'Does one repair on a Windows or Linux host and reports each step. It refuses when the target is not what you named, and returns a copy of a service, task, cron file or registry entry before it removes it.', REMEDIATE, SCRIPT, [
+        HOST, pick('action', 'Action', ['Stop Process', 'Remove File', 'Remove Service', 'Remove Cron Line', 'Remove Scheduled Task', 'Remove Run Key', 'Disable Local User', 'Enable Local User'],
+                   'Remove File also stops the programs that run from the file. Cron is Linux only; scheduled tasks and Run keys are Windows only.', None, True),
+        field('target', 'Target', 'text', 'Process ID, file path, service, cron file, scheduled task with its folder, name of the Run key entry, or user.', True, placeholder='/tmp/updater'),
+        field('check', 'Check', 'text', 'What the target must match. Remove File: its SHA256 (required). Remove Cron Line: the line (required). Remove Run Key: the registry key (required). Stop Process: the program name.')]),
     'list_response_files': ('List Response Scripts and Files', 'Returns the scripts and files that real time response can use.', INVESTIGATE, ['GET /real-time-response/queries/scripts/v1', 'GET %sscripts/v1' % RTR], [
         pick('kind', 'Kind', ['Custom Scripts', 'Put Files', 'Falcon Scripts'], 'What to list.', 'Custom Scripts', True), field('name', 'Name', 'text', '* stands for any text.'), FQL, limit(100, 100), OFFSET]),
     'close_session': ('Close Session', 'Closes a real time response session that was kept open.', OTHER, [SESSION[1]], [field('session_id', 'Session ID', 'text', 'The session_id that Run Command returned.', True)]),
@@ -230,7 +247,7 @@ def info():
                    'output_schema': SCHEMAS.get(n, {})} for n, o in OPERATIONS.items()]
     out = {'name': 'crowdstrike-falcon-v2', 'label': 'CrowdStrike Falcon v2', 'version': VERSION,
            'description': 'Works with alerts, hosts, cases, custom indicators, real time response, quarantine, scans, vulnerabilities and event search of CrowdStrike Falcon. '
-                          'Status: every operation is tested against a mock of the Falcon API. Live-tested on a real Falcon tenant: the searches and look-ups, creating, editing and deleting an indicator, and alert tags. Not live-tested: the other changes, real time response commands, scans, processes, cases and quarantined files.',
+                          'Status: every operation is tested against a mock of the Falcon API. Live-tested on a real Falcon tenant: the searches and look-ups, creating, editing and deleting an indicator, alert tags, containing a host and releasing it, and real time response on a Linux host (commands, your own scripts, triage, live search and clean-up). Not live-tested: real time response on Windows and Mac, scans, cases and quarantined files.',
            'publisher': 'Community', 'cs_approved': False, 'cs_compatible': True, 'category': 'Endpoint Security', 'icon_small_name': 'crowdstrike-falcon-v2_small.png',
            'icon_large_name': 'crowdstrike-falcon-v2_large.png', 'help_online': 'https://developer.crowdstrike.com/api-reference/overview/',
            'configuration': {'fields': CONFIGURATION}, 'operations': operations}

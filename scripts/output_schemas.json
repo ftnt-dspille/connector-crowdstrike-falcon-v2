@@ -13,6 +13,27 @@
   },
   "resources": []
  },
+ "clean_up_host": {
+  "action": "",
+  "backup": [
+   {
+    "content": "",
+    "target": ""
+   }
+  ],
+  "done": "",
+  "host_id": "",
+  "hostname": "",
+  "platform": "",
+  "steps": [
+   {
+    "detail": "",
+    "result": "",
+    "target": ""
+   }
+  ],
+  "target": ""
+ },
  "close_session": {
   "closed": "",
   "session_id": ""
@@ -341,6 +362,39 @@
   "type": "",
   "value": ""
  },
+ "find_on_hosts": {
+  "found_on": [],
+  "hosts": [
+   {
+    "error": "",
+    "files": [
+     {
+      "changed": "",
+      "owner": "",
+      "path": "",
+      "sha256": "",
+      "size": ""
+     }
+    ],
+    "found": "",
+    "host_id": "",
+    "hostname": "",
+    "platform": "",
+    "processes": [
+     {
+      "command": "",
+      "path": "",
+      "pid": "",
+      "user": ""
+     }
+    ],
+    "state": ""
+   }
+  ],
+  "looked_for": "",
+  "not_searched": [],
+  "value": ""
+ },
  "get_alerts": {
   "alerts": [
    {
@@ -484,6 +538,7 @@
  "get_command_result": {
   "cloud_request_id": "",
   "complete": "",
+  "exit_code": "",
   "level": "",
   "session_closed": "",
   "stderr": "",
@@ -765,6 +820,27 @@
   "stderr": "",
   "stdout": "",
   "succeeded": ""
+ },
+ "run_script": {
+  "all_finished": "",
+  "failed": "",
+  "finished": "",
+  "offline": "",
+  "queued": "",
+  "results": [
+   {
+    "cloud_request_id": "",
+    "exit_code": "",
+    "host_id": "",
+    "hostname": "",
+    "platform": "",
+    "session_id": "",
+    "state": "",
+    "stderr": "",
+    "stdout": ""
+   }
+  ],
+  "running": ""
  },
  "search_alerts": {
   "alerts": [
@@ -1191,6 +1267,97 @@
   },
   "scan_id": "",
   "status": ""
+ },
+ "triage_host": {
+  "clean_up": [
+   {
+    "action": "",
+    "check": "",
+    "kind": "",
+    "reason": "",
+    "severity": "",
+    "target": "",
+    "what": ""
+   }
+  ],
+  "connections": [
+   {
+    "local": "",
+    "pid": "",
+    "process": "",
+    "protocol": "",
+    "remote": "",
+    "state": ""
+   }
+  ],
+  "files": [
+   {
+    "changed": "",
+    "owner": "",
+    "path": "",
+    "sha256": "",
+    "size": ""
+   }
+  ],
+  "finding_count": "",
+  "findings": [
+   {
+    "action": "",
+    "check": "",
+    "kind": "",
+    "reason": "",
+    "severity": "",
+    "target": "",
+    "what": ""
+   }
+  ],
+  "host_id": "",
+  "hostname": "",
+  "logins": [
+   {
+    "kind": "",
+    "source": "",
+    "time": "",
+    "user": ""
+   }
+  ],
+  "outside_addresses": [],
+  "persistence": [
+   {
+    "changed": "",
+    "command": "",
+    "location": "",
+    "name": "",
+    "type": ""
+   }
+  ],
+  "platform": "",
+  "processes": [
+   {
+    "command": "",
+    "name": "",
+    "parent_pid": "",
+    "path": "",
+    "pid": "",
+    "started": "",
+    "user": ""
+   }
+  ],
+  "sessions": [
+   {
+    "since": "",
+    "source": "",
+    "terminal": "",
+    "user": ""
+   }
+  ],
+  "system": {
+   "os": "",
+   "seen": "",
+   "started": "",
+   "version": ""
+  },
+  "worst": ""
  },
  "update_alerts": {
   "alert_ids": [],

@@ -380,3 +380,70 @@ def test_an_alert_of_another_vendor_names_its_source():
     flat = part('alert_view').flat({'composite_id': 'x', 'product': 'thirdparty', 'source_hosts': ['fw-01'], 'source_endpoint_address_ip4': '192.0.2.7'})
     assert (flat['hostname'], flat['host_ip'], flat['host_id']) == ('fw-01', '192.0.2.7', '')
     assert part('alert_view').flat({'composite_id': 'x', 'source_hosts': []})['hostname'] == ''
+
+
+# ---- scripts on hosts
+
+UPDATER_FILE = 'C:\\Users\\bob.brooks\\AppData\\Local\\Temp\\updater.exe'
+
+
+def test_output_that_arrives_bit_by_bit_is_not_repeated(run):
+    got = run('run_script', hosts='wks-bbrooks, srv-web01', script='line one\nline two')
+    assert got['all_finished'] and got['finished'] == 2
+    for r in got['results']:
+        assert r['stdout'].count('The mock does not run scripts') == 1 and 'FSR-EXIT' not in r['stdout']
+    assert {r['hostname']: r['exit_code'] for r in got['results']} == {'wks-bbrooks': None, 'srv-web01': 0}
+
+
+def test_a_script_on_hosts_that_cannot_run_it(run):
+    got = run('run_script', hosts='wks-bbrooks, srv-web01, wks-cchen', script='dir', platform='Windows')
+    assert [r['state'] for r in got['results']] == ['finished', 'failed', 'offline'] and not got['all_finished']
+    assert 'for Windows' in got['results'][1]['stderr']
+    assert run('run_script', hosts='wks-cchen', script='dir', queue_offline=True)['queued'] == 1
+    with pytest.raises(Error, match='Script is required'):
+        run('run_script', hosts='wks-bbrooks', script=' ')
+    with pytest.raises(Error, match='backticks'):
+        run('run_script', hosts='wks-bbrooks', script='```')
+
+
+def test_a_host_is_looked_over_cleaned_up_and_clean(run):
+    seen = run('triage_host', host='wks-bbrooks')
+    assert seen['worst'] == 'Critical' and seen['outside_addresses'] == ['203.0.113.45'] and len(seen['processes']) == 2
+    assert [c['action'] for c in seen['clean_up']] == ['Remove Run Key', 'Remove Scheduled Task', 'Stop Process', 'Remove File', 'Remove File']
+    wrong = run('clean_up_host', host='wks-bbrooks', action='Stop Process', target='7716', check='svchost.exe')
+    assert not wrong['done'] and wrong['steps'][0]['result'] == 'refused'
+    for c in seen['clean_up']:
+        assert run('clean_up_host', host='wks-bbrooks', action=c['action'], target=c['target'], check=c['check'])['done'], c
+    after = run('triage_host', host='wks-bbrooks')
+    assert after['findings'] == [] and after['worst'] == '' and len(after['persistence']) == 1
+    assert run('clean_up_host', host='wks-bbrooks', action='Stop Process', target='7716')['done']  # it is gone, as wanted
+
+
+def test_what_is_removed_comes_back_as_a_copy(run):
+    key = next(c for c in run('triage_host', host='wks-bbrooks')['clean_up'] if c['action'] == 'Remove Run Key')
+    got = run('clean_up_host', host='wks-bbrooks', action=key['action'], target=key['target'], check=key['check'])
+    assert UPDATER_FILE in got['backup'][0]['content']
+
+
+def test_a_file_is_found_live(run):
+    got = run('find_on_hosts', hosts='wks-bbrooks, srv-files01, wks-cchen, mac-design01', value='updater.*')
+    assert got['looked_for'] == 'name' and got['found_on'] == ['wks-bbrooks'] and got['not_searched'] == ['wks-cchen', 'mac-design01']
+    file = got['hosts'][0]['files'][0]
+    assert got['hosts'][0]['processes'][0]['pid'] == '7716'
+    assert run('find_on_hosts', hosts='wks-bbrooks', value=file['sha256'].upper())['looked_for'] == 'sha256'
+    assert run('find_on_hosts', hosts='wks-bbrooks', value=UPDATER_FILE)['looked_for'] == 'path'
+
+
+@pytest.mark.parametrize('given,says', [
+    ({'action': 'Remove File', 'target': UPDATER_FILE}, 'needs the SHA256'), ({'action': 'Stop Process', 'target': 'updater.exe'}, 'process ID'),
+    ({'action': 'Remove Cron Line', 'target': '/etc/crontab', 'check': 'x'}, 'does not exist on Windows'), ({'action': 'Remove Run Key', 'target': 'Updater'}, 'registry key'),
+    ({'action': 'Format', 'target': 'C'}, 'must be one of')])
+def test_clean_up_refuses_what_is_not_clear(run, given, says):
+    with pytest.raises(Error, match=says):
+        run('clean_up_host', host='wks-bbrooks', **given)
+
+
+def test_a_local_user_is_locked_and_unlocked(run):
+    assert run('clean_up_host', host='wks-bbrooks', action='Disable Local User', target='helpdesk')['steps'][0]['result'] == 'locked'
+    assert run('clean_up_host', host='wks-bbrooks', action='Enable Local User', target='helpdesk')['steps'][0]['result'] == 'unlocked'
+    assert not run('clean_up_host', host='wks-bbrooks', action='Disable Local User', target='nobody')['done']

@@ -150,6 +150,51 @@ Problem: the morning round through the Falcon console takes time. Counts new hig
 - **Write scopes:** none
 - **Asks a person:** no
 
+## Respond: Look a Host Over
+
+Problem: an alert says what was detected, not what is running on the host now. Looks the host over through real time response: processes, connections, logins, what starts by itself and new files in temporary folders. Writes what deserves a look on the alert, worst first. Changes nothing.
+
+- **Chains:** Triage Host
+- **Read scopes:** Hosts: READ, Real time response: READ
+- **Write scopes:** Real time response (admin): WRITE
+- **Asks a person:** no
+
+## Respond: Isolate and Clean Up a Host
+
+Problem: an infected host needs many steps in the right order. Looks the host over, shows a person what it found, and on a yes isolates the host, removes what starts the program, stops it and deletes its file. Then it looks again. The host gets its network back only when nothing is left; otherwise it stays isolated and the summary says what remains.
+
+- **Chains:** Triage Host, Contain Hosts, Clean Up Host, Lift Containment
+- **Read scopes:** Hosts: READ, Real time response: READ
+- **Write scopes:** Hosts: WRITE, Real time response (admin): WRITE
+- **Asks a person:** yes
+
+## Hunt: Find a File on Hosts Now and Remove It
+
+Problem: Falcon knows where a file ran, not where it still lies. Searches the hosts live for a file by SHA256, path or name, shows a person where it is, and on a yes stops its programs and deletes it everywhere. Without hosts it takes those where Falcon has seen the SHA256. Then it searches again.
+
+- **Chains:** Find Hosts by Indicator, Find File or Process on Hosts, Clean Up Host
+- **Read scopes:** Hosts: READ, IOC Management: READ, Real time response: READ
+- **Write scopes:** Real time response (admin): WRITE
+- **Asks a person:** yes
+
+## Respond: Lock a Local User on a Host
+
+Problem: an intruder uses a local account that no directory controls. On a yes it locks the account on the host and ends its sessions. Run it again with "unlock" to give the account back. It refuses built-in administrators and system accounts.
+
+- **Chains:** Clean Up Host
+- **Read scopes:** Hosts: READ, Real time response: READ
+- **Write scopes:** Real time response (admin): WRITE
+- **Asks a person:** yes
+
+## Run: Your Own Script on Many Hosts
+
+Problem: a question or a fix that has no button. Paste a script, name the hosts, and after a yes it runs on all of them at the same time. The output and exit code of each host come back as a table. An offline host is named, not forgotten.
+
+- **Chains:** Run Script on Hosts
+- **Read scopes:** Hosts: READ, Real time response: READ
+- **Write scopes:** Real time response (admin): WRITE
+- **Asks a person:** yes
+
 ## Automatic: Investigate New Alerts
 
 Runs the playbook "Investigate: Look into an Alert" by itself on every new alert from CrowdStrike of at least the severity in the step Settings (40 is Medium), so that the comment with the findings and the next step is there before anybody opens the alert. Skips alerts older than a day, so that a first import does not start hundreds of runs. Switched off when it is installed: open the playbook and make it active.
@@ -162,6 +207,15 @@ Runs the playbook "Investigate: Look into an Alert" by itself on every new alert
 ## Automatic: Ask to Isolate on a Serious Alert
 
 When a new CrowdStrike alert is critical, or high and the sensor did not stop it, starts "Contain: Isolate a Host" by itself. That playbook still asks a person before it isolates anything. Skips alerts older than a day, alerts without a CrowdStrike sensor, and hosts that are isolated already. Switched off when it is installed: open the playbook and make it active.
+
+- **Chains:** Get Alerts
+- **Read scopes:** Alerts: READ
+- **Write scopes:** none
+- **Asks a person:** no
+
+## Automatic: Look a Host Over on a Serious Alert
+
+When a new CrowdStrike alert is critical, or high and the sensor did not stop it, runs "Respond: Look a Host Over" by itself, so that what runs on the host is on the alert while it is still running. Changes nothing on the host. Skips alerts older than a day and alerts without a CrowdStrike sensor. Switched off when it is installed: open the playbook and make it active.
 
 - **Chains:** Get Alerts
 - **Read scopes:** Alerts: READ
@@ -209,14 +263,14 @@ Creates a FortiSOAR alert for each new Falcon alert, on a schedule. Open the con
 | Operation | Used by |
 |---|---|
 | Search Alerts | Investigate: Look into an Alert<br>Triage: Close Repeats of a False Alarm<br>Escalate: Open a Case for a Host<br>Report: State of Falcon<br>Automatic: Close a Known False Alarm<br>Close: Follow What Was Closed in Falcon |
-| Get Alerts | Investigate: Look into an Alert<br>Triage: Close Repeats of a False Alarm<br>Close: End an Alert on Both Sides<br>Automatic: Investigate New Alerts<br>Automatic: Ask to Isolate on a Serious Alert<br>Automatic: Close a Known False Alarm<br>Automatic: Close in Falcon What Is Closed Here |
+| Get Alerts | Investigate: Look into an Alert<br>Triage: Close Repeats of a False Alarm<br>Close: End an Alert on Both Sides<br>Automatic: Investigate New Alerts<br>Automatic: Ask to Isolate on a Serious Alert<br>Automatic: Look a Host Over on a Serious Alert<br>Automatic: Close a Known False Alarm<br>Automatic: Close in Falcon What Is Closed Here |
 | Update Alerts | Triage: Close Repeats of a False Alarm<br>Contain: Isolate a Host<br>Escalate: Open a Case for a Host<br>Close: End an Alert on Both Sides<br>Close: Finish a Case and Its Alerts<br>Automatic: Close a Known False Alarm<br>Automatic: Close in Falcon What Is Closed Here |
 | Fetch Alerts | Data Ingestion |
 | Search Hosts | Investigate: Look into an Alert<br>Report: State of Falcon |
 | Get Host | Investigate: Look into an Alert<br>Contain: Isolate a Host<br>Recover: Scan a Host and Give Its Network Back<br>Watch: Put a Host under Closer Watch |
 | Get Host History | Investigate: Look into an Alert |
-| Contain Hosts | Contain: Isolate a Host |
-| Lift Containment | Recover: Scan a Host and Give Its Network Back |
+| Contain Hosts | Contain: Isolate a Host<br>Respond: Isolate and Clean Up a Host |
+| Lift Containment | Recover: Scan a Host and Give Its Network Back<br>Respond: Isolate and Clean Up a Host |
 | Update Host Tags | Watch: Put a Host under Closer Watch |
 | List Host Groups | Watch: Put a Host under Closer Watch |
 | Update Host Group | Watch: Put a Host under Closer Watch |
@@ -224,11 +278,15 @@ Creates a FortiSOAR alert for each new Falcon alert, on a schedule. Open the con
 | Create Indicators | Block: Stop a File on All Hosts<br>Hunt: Look for Indicators on All Hosts<br>Release: Give Back a Quarantined File |
 | Update Indicators | Block: Stop a File on All Hosts<br>Release: Give Back a Quarantined File |
 | Delete Indicators | Unblock: Remove an Indicator |
-| Find Hosts by Indicator | Investigate: Look into an Alert<br>Block: Stop a File on All Hosts<br>Hunt: Look for Indicators on All Hosts |
+| Find Hosts by Indicator | Investigate: Look into an Alert<br>Block: Stop a File on All Hosts<br>Hunt: Look for Indicators on All Hosts<br>Hunt: Find a File on Hosts Now and Remove It |
 | Get Processes | Investigate: Look into an Alert |
 | Run Command on Host | Collect: Evidence from a Host<br>Collect: Run a Saved Script, Even if the Host Is Offline |
 | Get Command Result | Collect: Run a Saved Script, Even if the Host Is Offline |
 | Get File from Host | Collect: Evidence from a Host |
+| Run Script on Hosts | Run: Your Own Script on Many Hosts |
+| Triage Host | Respond: Look a Host Over<br>Respond: Isolate and Clean Up a Host |
+| Find File or Process on Hosts | Hunt: Find a File on Hosts Now and Remove It |
+| Clean Up Host | Respond: Isolate and Clean Up a Host<br>Hunt: Find a File on Hosts Now and Remove It<br>Respond: Lock a Local User on a Host |
 | List Response Scripts and Files | Collect: Run a Saved Script, Even if the Host Is Offline |
 | Close Session | Collect: Evidence from a Host |
 | Search Quarantined Files | Release: Give Back a Quarantined File |

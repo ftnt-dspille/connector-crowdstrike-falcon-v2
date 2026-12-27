@@ -142,7 +142,7 @@ class Falcon(object):
         status = answer.status_code
         code = errors[0].get('code') if errors else 0
         text = '; '.join(str(e.get('message') or e.get('code')) for e in errors[:5]) or (answer.reason or '')
-        if status == 403:
+        if status == 403 and 'policy' not in text:  # a host's response policy can refuse too
             text += '. The API client lacks a scope%s. Add it in the Falcon console under Support and resources, API clients and keys' % (
                 ': ' + scope if scope else '')
         elif status == 429:

@@ -5,7 +5,7 @@ import time
 
 from connectors.core.connector import ConnectorError, get_logger
 
-from . import soar
+from . import remote, soar
 from .alert_view import flat
 from .client import Falcon, FalconError
 from .values import (HOST_ID, SEVERITY, UUID, all_of, blank, epoch, equals, indicator_type, like, many, moment, number, picked, since, text, yes)
@@ -453,27 +453,22 @@ def _close(falcon, session):
 
 
 def _start(falcon, host, session, command, level):
-    body = falcon.call('POST', LEVELS[level], scope=RTR[level], body={
-        'device_id': host, 'session_id': session, 'base_command': command.split()[0], 'command_string': command})
-    return body['resources'][0]
+    """Starts a command. A sensor that is just connecting again gets two more tries; Falcon has not passed the command on then."""
+    for left in (2, 1, 0):
+        try:
+            return falcon.call('POST', LEVELS[level], scope=RTR[level], body={
+                'device_id': host, 'session_id': session, 'base_command': command.split()[0], 'command_string': command})['resources'][0]
+        except FalconError as err:
+            if not left or 'sensor comms' not in str(err):
+                raise
+            time.sleep(PAUSE * 3)
 
 
 def _result(falcon, request, level, seconds):
-    """The output of a command. Falcon hands a long output over in parts, numbered by sequence_id."""
-    end, part, out = time.time() + seconds, 0, {'complete': False, 'stdout': '', 'stderr': ''}
-    while True:
-        rows = falcon.call('GET', LEVELS[level], {'cloud_request_id': request, 'sequence_id': part}, scope=RTR[level]).get('resources') or []
-        seen = rows[0] if rows else {}
-        out['stdout'] += seen.get('stdout') or ''
-        out['stderr'] += seen.get('stderr') or ''
-        if seen.get('complete'):
-            return dict(out, complete=True)
-        if seen.get('stdout') or seen.get('stderr'):
-            part += 1
-        elif time.time() >= end:
-            return out
-        else:
-            time.sleep(PAUSE)
+    """The output of a command. From part 0 Falcon returns everything so far, so each look replaces the one before."""
+    seen = _wait(lambda: (falcon.call('GET', LEVELS[level], {'cloud_request_id': request, 'sequence_id': 0}, scope=RTR[level]).get('resources') or [{}])[0],
+                 lambda r: r.get('complete'), seconds)
+    return {'complete': bool(seen.get('complete')), 'stdout': seen.get('stdout') or '', 'stderr': seen.get('stderr') or ''}
 
 
 def run_command(config, params):
@@ -504,7 +499,9 @@ def get_command_result(config, params):
     got = _result(falcon, text(params, 'cloud_request_id', 'Request ID'), level, number(params.get('wait_seconds'), 'Wait', 0, 0, 600))
     session = text(params, 'session_id', 'Session ID', False)
     closed = _close(falcon, session) if session and got['complete'] else False
-    return dict(got, level=level, cloud_request_id=params['cloud_request_id'], session_closed=closed, succeeded=got['complete'] and not got['stderr'])
+    got['stdout'], code = remote.exit_code(got['stdout'])  # of Run Script on Hosts
+    return dict(got, level=level, cloud_request_id=params['cloud_request_id'], session_closed=closed, exit_code=code,
+                succeeded=got['complete'] and not code and (code == 0 or not got['stderr']))
 
 
 def get_file(config, params):
@@ -533,6 +530,121 @@ def get_file(config, params):
     record = soar.save_file(name + '.7z', content, 'From host %s: %s. Password: infected' % (host, path))
     return {'host_id': host, 'path': path, 'sha256': file['sha256'], 'size': file.get('size'), 'archive_name': name + '.7z', 'archive_password': 'infected',
             'attachment': record, 'session_closed': closed}
+
+
+def _on_hosts(falcon, ids, build, seconds, queue=False):
+    """Runs a script on each host. `build` makes the command for a platform. One host that fails does not stop the others."""
+    known = {h['device_id']: h for h in _hosts(falcon, ids).get('resources') or []}
+
+    def one(host):
+        seen = known.get(host) or {}
+        out = {'host_id': host, 'hostname': seen.get('hostname') or '', 'platform': seen.get('platform_name') or '', 'state': 'failed', 'exit_code': None,
+               'stdout': '', 'stderr': '', 'cloud_request_id': '', 'session_id': ''}
+        session = None
+        try:
+            if not seen:
+                raise ConnectorError('No host has the ID %s.' % host)
+            session = _open(falcon, host, queue)
+            started = _start(falcon, host, session, build(seen.get('platform_name')), 'Administrator')
+            out.update(cloud_request_id=started['cloud_request_id'], session_id=session)
+            if started.get('queued_command_offline'):
+                session = None  # the command needs its session when the host is back
+                return dict(out, state='queued')
+            got = _result(falcon, started['cloud_request_id'], 'Administrator', seconds + 30)
+            stdout, code = remote.exit_code(got['stdout'])
+            state = 'finished' if got['complete'] and not code and (code == 0 or not got['stderr']) else 'failed' if got['complete'] else 'running'
+            if state == 'running':
+                session = None
+            return dict(out, state=state, exit_code=code, stdout=stdout, stderr=got['stderr'])
+        except (ConnectorError, ValueError) as err:
+            return dict(out, state='offline' if getattr(err, 'code', 0) == OFFLINE else 'failed', stderr=str(err))
+        finally:
+            if session:
+                _close(falcon, session)
+    return remote.at_once(one, ids)
+
+
+def run_script(config, params):
+    falcon = Falcon(config)
+    script, seconds = str(params.get('script') or '').replace('\r\n', '\n'), number(params.get('timeout_seconds'), 'Timeout', 60, 5, 600)
+    if not script.strip():
+        raise ConnectorError('Script is required.')
+    given = params.get('arguments')
+    arguments = [str(a) for a in given] if isinstance(given, list) else [a for a in str(given or '').splitlines() if a]
+    if '```' in script + ''.join(arguments):
+        raise ConnectorError('A script or argument must not have three backticks in a row: Falcon ends the script there.')
+    only = _choice(params.get('platform'), {'Any': '', 'Windows': 'Windows', 'Linux': 'Linux', 'Mac': 'Mac'}, 'Script Is For', '')
+
+    def build(platform):
+        if only and platform != only:
+            raise ConnectorError('Not run: the script is for %s, the host runs %s.' % (only, platform))
+        return remote.command(script, arguments, platform, seconds)
+    out = _on_hosts(falcon, _host_ids(falcon, params, 100), build, seconds, yes(params.get('queue_offline')))
+    count = {s: sum(r['state'] == s for r in out) for s in ('finished', 'failed', 'offline', 'queued', 'running')}
+    return dict(count, results=out, all_finished=count['finished'] == len(out))
+
+
+def _bundled(falcon, ids, name, arguments, seconds, fields=None):
+    def build(platform):
+        if platform not in ('Windows', 'Linux'):
+            raise ConnectorError('There is no %s script for %s hosts. Use Run Script on Hosts with your own.' % (name, platform))
+        return remote.command(remote.bundled(name, platform), arguments(platform) if callable(arguments) else arguments, platform, seconds)
+    out = _on_hosts(falcon, ids, build, seconds)
+    for r in out:
+        r['rows'], done = remote.rows(r.pop('stdout'), fields)
+        if r['state'] == 'finished' and not done:
+            r.update(state='failed', stderr=r['stderr'] or 'The script did not get to its end.')
+    return out
+
+
+def triage_host(config, params):
+    falcon = Falcon(config)
+    got = _bundled(falcon, [_host_id(falcon, params.get('host'))], 'triage', [str(number(params.get('days'), 'Days', 3, 1, 90))], 240)[0]
+    if got['state'] != 'finished':
+        raise ConnectorError('%s was not looked over (%s): %s' % (got['hostname'] or got['host_id'], got['state'], got['stderr'] or 'no answer in time'))
+    found = got['rows']
+    issues = remote.findings(found)
+    return dict({k: got[k] for k in ('host_id', 'hostname', 'platform')}, system=(found.get('host') or [{}])[0], findings=issues, finding_count=len(issues),
+                worst=issues[0]['severity'] if issues else '', clean_up=remote.clean_up(issues), outside_addresses=remote.outside_addresses(found), **{many_: found.get(one, []) for one, many_ in remote.KINDS.items()})
+
+
+def find_on_hosts(config, params):
+    falcon, value = Falcon(config), text(params, 'value', 'File or Process')
+    ids, what, folders = _host_ids(falcon, params, 100), remote.what_is(value), many(params.get('folders'), 'Folders', False, 20)
+    out = _bundled(falcon, ids, 'find', lambda platform: [what, value, (';' if platform == 'Windows' else ':').join(folders)], 300, remote.FOUND)
+    hosts = [dict({k: r[k] for k in ('host_id', 'hostname', 'platform', 'state')}, error=r['stderr'] if r['state'] != 'finished' else '',
+                  files=r['rows'].get('file', []), processes=r['rows'].get('process', []), found=bool(r['rows'])) for r in out]
+    return {'looked_for': what, 'value': value, 'hosts': hosts, 'found_on': [h['hostname'] or h['host_id'] for h in hosts if h['found']],
+            'not_searched': [h['hostname'] or h['host_id'] for h in hosts if h['state'] != 'finished']}
+
+
+CLEAN_UP = {'Stop Process': 'kill', 'Remove File': 'file', 'Remove Service': 'service', 'Remove Cron Line': 'cron', 'Remove Scheduled Task': 'task', 'Remove Run Key': 'run_key',
+            'Disable Local User': 'disable_user', 'Enable Local User': 'enable_user'}
+
+
+def clean_up_host(config, params):
+    falcon = Falcon(config)
+    action, target, check = _choice(params.get('action'), CLEAN_UP, 'Action'), text(params, 'target', 'Target'), str(params.get('check') or '').strip()
+    if not action:
+        raise ConnectorError('Action is required.')
+    if action == 'file' and remote.what_is(check) != 'sha256':
+        raise ConnectorError('Remove File needs the SHA256 of the file, so that no other file is removed.')
+    if action in ('cron', 'run_key') and not check:
+        raise ConnectorError('Give the cron line to remove.' if action == 'cron' else 'Give the registry key that has the entry.')
+    if action == 'kill' and not target.isdigit():
+        raise ConnectorError('Stop Process needs a process ID.')
+    wrong = {'cron': 'Windows', 'task': 'Linux', 'run_key': 'Linux'}.get(action)
+
+    def arguments(platform):
+        if platform == wrong:
+            raise ConnectorError('%s does not exist on %s.' % (params['action'], platform))
+        return [action, target, check]
+    got = _bundled(falcon, [_host_id(falcon, params.get('host'))], 'remediate', arguments, 90)[0]
+    steps = got['rows'].get('step', [])
+    if got['state'] != 'finished' or not steps:
+        raise ConnectorError('Nothing is known to have changed on %s (%s): %s' % (got['hostname'] or got['host_id'], got['state'], got['stderr'] or 'the script reported no step'))
+    return dict({k: got[k] for k in ('host_id', 'hostname', 'platform')}, action=params['action'], target=target, steps=steps,
+                done=not any(s['result'] in ('refused', 'failed') for s in steps), backup=remote.unpack(got['rows'].get('backup', [])))
 
 
 def list_response_files(config, params):
@@ -798,10 +910,11 @@ def get_host_group_options(config, params):
 
 
 OPERATIONS = {f.__name__: f for f in (
-    search_alerts, get_alerts, update_alerts, fetch_alerts, search_hosts, get_host, get_host_history, contain_hosts, lift_containment, update_host_tags,
-    list_host_groups, update_host_group, search_indicators, create_indicators, update_indicators, delete_indicators, find_hosts_by_indicator, get_processes,
-    run_command, get_command_result, get_file, list_response_files, close_session, search_quarantined_files, update_quarantined_files, start_scan, get_scan,
-    search_vulnerabilities, search_cases, get_case, create_case, update_case, search_events, list_users, call_api, get_user_options, get_host_group_options)}
+    search_alerts, get_alerts, update_alerts, fetch_alerts, search_hosts, get_host, get_host_history, contain_hosts, lift_containment,
+    update_host_tags, list_host_groups, update_host_group, search_indicators, create_indicators, update_indicators, delete_indicators,
+    find_hosts_by_indicator, get_processes, run_command, get_command_result, get_file, run_script, triage_host, find_on_hosts, clean_up_host,
+    list_response_files, close_session, search_quarantined_files, update_quarantined_files, start_scan, get_scan, search_vulnerabilities, search_cases,
+    get_case, create_case, update_case, search_events, list_users, call_api, get_user_options, get_host_group_options)}
 
 
 def check_health(config):

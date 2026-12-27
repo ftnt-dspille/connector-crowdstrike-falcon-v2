@@ -1,3 +1,13 @@
+## 1.0.19
+
+- Run Script on Hosts: runs your own script on up to 100 hosts at the same time, with arguments, a timeout, and the output and exit code of each host.
+- Triage Host: looks a Windows or Linux host over and says what deserves a look first: programs in temporary folders and whom they talk to, what starts by itself, new files.
+- Find File or Process on Hosts: searches hosts live by name, path or SHA256.
+- Clean Up Host: stops a process, removes a file, service, cron line, scheduled task or Run key, or locks a local user. It checks the target first and keeps a copy of what it removes.
+- Six use cases for them: look a host over, isolate it and clean it up, find a file on hosts and remove it, lock a local user, run your own script, and an automatic look at serious alerts.
+- Run Command on Host and Get Command Result no longer repeat the output of a command that prints while it runs.
+- A command is tried again when the sensor is just connecting, and a host whose response policy has real time response turned off is no longer reported as a missing scope.
+
 ## 1.0.15
 
 - The description of an ingested alert uses the same card as the FortiNDR Cloud connector: title and labels on top, then the detection, what ran and a table of indicators.

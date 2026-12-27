@@ -1,5 +1,5 @@
 # Source of the sample playbook collection. Build playbooks.json with scripts/build_playbooks.sh.
-collection: Sample - CrowdStrike Falcon v2 - 1.0.15
+collection: Sample - CrowdStrike Falcon v2 - 1.0.19
 description: 'Use-case playbooks for the CrowdStrike Falcon v2 connector. Each does one job end to end, asks a person before it cuts off, blocks, releases or deletes something, reads back what it changed, and writes a plain-language summary.'
 visible: true
 playbooks:
@@ -1829,6 +1829,541 @@ playbooks:
     vars:
       written: 'no'
 
+- name: 'Respond: Look a Host Over'
+  description: 'Problem: an alert says what was detected, not what is running on the host now. Looks the host over through real time response: processes, connections, logins, what starts by itself and new files in temporary folders. Writes what deserves a look on the alert, worst first. Changes nothing.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Respond: Look a Host Over'
+    requires_record: false
+    inputVariables:
+    - {name: host, label: 'Hostname, IP address or host ID (empty: the host of the open alert)', formType: text}
+    - {name: days, label: 'How many days back to look for new files (empty: 3)', formType: text}
+    next: Take Input
+  - name: Take Input
+    type: set_variable
+    vars:
+      host: '{{ vars.input.params.host | default("", true) | trim or (vars.input.records | default([], true) | first | default({}, true)).deviceUID or (vars.input.records | default([], true) | first | default({}, true)).hostIPAddress or (vars.input.records | default([], true) | first | default({}, true)).hostName or "" }}'
+      shown: '{{ vars.input.params.host | default("", true) | trim or (vars.input.records | default([], true) | first | default({}, true)).hostName or (vars.input.records | default([], true) | first | default({}, true)).hostIPAddress or "the open alert" }}'
+      days: '{{ vars.input.params.days | default("", true) | string | trim or "3" }}'
+    next: Triage
+  - name: Triage
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: triage_host
+    params:
+      host: '{{ vars.host }}'
+      days: '{{ vars.days | int }}'
+    ignore_errors: true
+    next: Looked
+  - name: Looked
+    type: decision
+    conditions:
+    - display: the host answered
+      when: '{{ vars.steps.Triage.data.finding_count is defined }}'
+      next: Summary
+    default: Not Reached
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Triage.data.hostname }} ({{ vars.steps.Triage.data.system.os }}): {% if vars.steps.Triage.data.finding_count %}{{ vars.steps.Triage.data.finding_count }} {{ "thing deserves" if vars.steps.Triage.data.finding_count == 1 else "things deserve" }} a look. The worst ({{ vars.steps.Triage.data.worst }}): {{ vars.steps.Triage.data.findings[0].what | truncate(160) }}. {{ vars.steps.Triage.data.findings[0].reason }}.{% else %}nothing stands out.{% endif %} Looked at {{ vars.steps.Triage.data.processes | length }} processes, {{ vars.steps.Triage.data.connections | length }} connections and {{ vars.steps.Triage.data.persistence | length }} things that start by themselves.{% if vars.steps.Triage.data.outside_addresses %} Outside addresses: {{ vars.steps.Triage.data.outside_addresses[:10] | join(", ") }}.{% endif %}{% if vars.steps.Triage.data.finding_count %} Next step: run "Respond: Isolate and Clean Up a Host".{% endif %}'
+      table: '{% if vars.steps.Triage.data.finding_count %}<ul>{% for f in vars.steps.Triage.data.findings[:15] %}<li><b>{{ f.severity }}</b>: {{ f.reason | e }}<br>{{ f.what | truncate(220) | e }}</li>{% endfor %}</ul>{% if vars.steps.Triage.data.finding_count > 15 %}<p>And {{ vars.steps.Triage.data.finding_count - 15 }} more.</p>{% endif %}{% endif %}'
+    next: Started from an Alert
+  - name: Not Reached
+    type: set_variable
+    vars:
+      summary: '"{{ vars.shown }}" could not be looked over: the host is unknown, offline or a Mac, or its response policy does not allow scripts. Nothing was changed.'
+      table: ''
+    next: Started from an Alert
+  - name: Started from an Alert
+    type: decision
+    conditions:
+    - display: an alert is open
+      when: '{{ vars.input.records | default([], true) | length > 0 }}'
+      next: Write on the Alert
+    default: Done
+  - name: Write on the Alert
+    type: set_variable
+    vars:
+      written: 'yes'
+    message:
+      content: '<p>{{ vars.summary | e }}</p>{{ vars.table }}'
+      record: '{{ vars.input.records[0]["@id"] }}'
+      tags: [crowdstrike]
+  - name: Done
+    type: set_variable
+    vars:
+      written: 'no'
+
+- name: 'Respond: Isolate and Clean Up a Host'
+  description: 'Problem: an infected host needs many steps in the right order. Looks the host over, shows a person what it found, and on a yes isolates the host, removes what starts the program, stops it and deletes its file. Then it looks again. The host gets its network back only when nothing is left; otherwise it stays isolated and the summary says what remains.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Respond: Isolate and Clean Up a Host'
+    requires_record: false
+    inputVariables:
+    - {name: host, label: 'Hostname, IP address or host ID (empty: the host of the open alert)', formType: text}
+    next: Take Input
+  - name: Take Input
+    type: set_variable
+    vars:
+      host: '{{ vars.input.params.host | default("", true) | trim or (vars.input.records | default([], true) | first | default({}, true)).deviceUID or (vars.input.records | default([], true) | first | default({}, true)).hostIPAddress or (vars.input.records | default([], true) | first | default({}, true)).hostName or "" }}'
+      shown: '{{ vars.input.params.host | default("", true) | trim or (vars.input.records | default([], true) | first | default({}, true)).hostName or (vars.input.records | default([], true) | first | default({}, true)).hostIPAddress or "the open alert" }}'
+    next: Triage
+  - name: Triage
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: triage_host
+    params:
+      host: '{{ vars.host }}'
+    ignore_errors: true
+    next: Looked
+  - name: Looked
+    type: decision
+    conditions:
+    - display: there is something to remove
+      when: '{{ (vars.steps.Triage.data.finding_count is defined) and (vars.steps.Triage.data.clean_up | default([], true) | length > 0) }}'
+      next: Ask
+    - display: nothing to remove
+      when: '{{ vars.steps.Triage.data.finding_count is defined }}'
+      next: Nothing Found
+    default: Not Reached
+  - name: Ask
+    type: manual_input
+    title: 'Clean up {{ vars.steps.Triage.data.hostname }}?'
+    description: '<ul>{% for f in vars.steps.Triage.data.findings[:15] %}<li><b>{{ f.severity }}</b>: {{ f.reason | e }}<br>{{ f.what | truncate(220) | e }}</li>{% endfor %}</ul>{% if vars.steps.Triage.data.finding_count > 15 %}<p>And {{ vars.steps.Triage.data.finding_count - 15 }} more.</p>{% endif %}<p>All of this will be removed, except what has no safe way to be removed by a script. Check that nothing here belongs to your own software. Services, tasks, cron files and registry entries are copied into the result of the step first; files are not.</p>'
+    options:
+    - {display: Isolate and Clean Up, primary: true, next: Isolate}
+    - {display: Clean Up Only, next: Clean Up}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Isolate
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: contain_hosts
+    params:
+      hosts: '{{ vars.steps.Triage.data.host_id }}'
+      wait_seconds: 120
+    next: Clean Up
+  - name: Clean Up
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: clean_up_host
+    params:
+      host: '{{ vars.steps.Triage.data.host_id }}'
+      action: '{{ vars.item.action }}'
+      target: '{{ vars.item.target }}'
+      check: '{{ vars.item.check }}'
+    for_each:
+      item: '{{ vars.steps.Triage.data.clean_up }}'
+    ignore_errors: true
+    next: Look Again
+  - name: Look Again
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: triage_host
+    params:
+      host: '{{ vars.steps.Triage.data.host_id }}'
+    ignore_errors: true
+    next: Is Clean
+  - name: Is Clean
+    type: decision
+    conditions:
+    - display: clean and isolated by this playbook
+      when: '{{ (vars.steps.Look_Again.data.finding_count | default(1) | int == 0) and (vars.steps.Isolate is defined) }}'
+      next: Give Network Back
+    - display: clean
+      when: '{{ vars.steps.Look_Again.data.finding_count | default(1) | int == 0 }}'
+      next: Clean
+    default: Not Clean
+  - name: Give Network Back
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: lift_containment
+    params:
+      hosts: '{{ vars.steps.Triage.data.host_id }}'
+      wait_seconds: 120
+    next: Clean
+  - name: Clean
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Triage.data.hostname }} is clean. {% if vars.steps.Give_Network_Back is defined %}It was isolated while it was cleaned up and now has the status {{ vars.steps.Give_Network_Back.data.hosts[0].status }}. {% endif %}Removed or stopped: {{ vars.steps.Triage.data.clean_up | map(attribute="target") | join(", ") }}. Reason: {{ vars.steps.Ask.input.reason }}'
+    next: Started from an Alert
+  - name: Not Clean
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Triage.data.hostname }} is not clean yet. {% if vars.steps.Look_Again.data.finding_count is defined %}Left: {{ vars.steps.Look_Again.data.findings | map(attribute="what") | join("; ") | truncate(600) }}.{% else %}The second look did not work.{% endif %} {% if vars.steps.Isolate is defined %}It stays isolated.{% else %}It is not isolated.{% endif %} Reason: {{ vars.steps.Ask.input.reason }}'
+    next: Started from an Alert
+  - name: Nothing Found
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Triage.data.hostname }} has nothing that a script should remove. {% if vars.steps.Triage.data.finding_count %}Look at this by hand: {{ vars.steps.Triage.data.findings | map(attribute="what") | join("; ") | truncate(600) }}.{% endif %} Nothing was changed.'
+    next: Started from an Alert
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: '{{ vars.steps.Triage.data.hostname }} was not cleaned up. Reason: {{ vars.steps.Ask.input.reason }}'
+    next: Started from an Alert
+  - name: Not Reached
+    type: set_variable
+    vars:
+      summary: '"{{ vars.shown }}" could not be looked over: the host is unknown, offline or a Mac, or its response policy does not allow scripts. Nothing was changed.'
+    next: Started from an Alert
+  - name: Started from an Alert
+    type: decision
+    conditions:
+    - display: an alert is open
+      when: '{{ vars.input.records | default([], true) | length > 0 }}'
+      next: Write on the Alert
+    default: Done
+  - name: Write on the Alert
+    type: set_variable
+    vars:
+      written: 'yes'
+    message:
+      content: '<p>{{ vars.summary | e }}</p>'
+      record: '{{ vars.input.records[0]["@id"] }}'
+      tags: [crowdstrike]
+  - name: Done
+    type: set_variable
+    vars:
+      written: 'no'
+
+- name: 'Hunt: Find a File on Hosts Now and Remove It'
+  description: 'Problem: Falcon knows where a file ran, not where it still lies. Searches the hosts live for a file by SHA256, path or name, shows a person where it is, and on a yes stops its programs and deletes it everywhere. Without hosts it takes those where Falcon has seen the SHA256. Then it searches again.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Hunt: Find a File on Hosts Now and Remove It'
+    requires_record: false
+    inputVariables:
+    - {name: value, label: 'SHA256, full path or name of the file (empty: the file of the open alert)', formType: text}
+    - {name: hosts, label: 'Hosts, separated by commas (empty: where Falcon has seen the SHA256)', formType: textarea}
+    next: Take Input
+  - name: Take Input
+    type: set_variable
+    vars:
+      value: '{{ vars.input.params.value | default("", true) | trim or (vars.input.records | default([], true) | first | default({}, true)).fileHash or "" }}'
+      given: '{{ vars.input.params.hosts | default("", true) | trim }}'
+    next: Hosts Given
+  - name: Hosts Given
+    type: decision
+    conditions:
+    - display: hosts were given
+      when: '{{ vars.given | length > 0 }}'
+      next: Use Given Hosts
+    default: Where Seen
+  - name: Use Given Hosts
+    type: set_variable
+    vars:
+      hosts: '{{ vars.given }}'
+    next: Search
+  - name: Where Seen
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: find_hosts_by_indicator
+    params:
+      value: '{{ vars.value }}'
+    ignore_errors: true
+    next: Any Host
+  - name: Any Host
+    type: decision
+    conditions:
+    - display: Falcon has seen it
+      when: '{{ vars.steps.Where_Seen.data.host_ids | default([], true) | length > 0 }}'
+      next: Use Seen Hosts
+    default: No Host
+  - name: Use Seen Hosts
+    type: set_variable
+    vars:
+      hosts: '{{ vars.steps.Where_Seen.data.host_ids[:100] | join(",") }}'
+    next: Search
+  - name: Search
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: find_on_hosts
+    params:
+      hosts: '{{ vars.hosts }}'
+      value: '{{ vars.value }}'
+    ignore_errors: true
+    next: Take Files
+  - name: Take Files
+    type: set_variable
+    vars:
+      found: '{% if vars.steps.Search.data.hosts is defined %}{% set out = [] %}{% for h in vars.steps.Search.data.hosts %}{% for f in h.files %}{% set _ = out.append({"host_id": h.host_id, "hostname": h.hostname, "path": f.path, "sha256": f.sha256}) %}{% endfor %}{% endfor %}{{ out | tojson }}{% else %}[]{% endif %}'
+    next: Found
+  - name: Found
+    type: decision
+    conditions:
+    - display: the file is there
+      when: '{{ vars.found | length > 0 }}'
+      next: Ask
+    - display: the search did not run
+      when: '{{ vars.steps.Search.data.hosts is not defined }}'
+      next: No Host
+    default: Not Found
+  - name: Ask
+    type: manual_input
+    title: 'Delete this file from {{ vars.steps.Search.data.found_on | join(", ") | truncate(80) }}?'
+    description: '<table><tr><td><b>Host</b></td><td><b>File</b></td><td><b>SHA256</b></td></tr>{% for f in vars.found[:30] %}<tr><td>{{ f.hostname | e }}</td><td>{{ f.path | e }}</td><td>{{ f.sha256 }}</td></tr>{% endfor %}</table><p>Programs that run from them are stopped. Deleted files do not come back.</p>'
+    options:
+    - {display: Delete, primary: true, next: Remove}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Remove
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: clean_up_host
+    params:
+      host: '{{ vars.item.host_id }}'
+      action: 'Remove File'
+      target: '{{ vars.item.path }}'
+      check: '{{ vars.item.sha256 }}'
+    for_each:
+      item: '{{ vars.found }}'
+    ignore_errors: true
+    next: Search Again
+  - name: Search Again
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: find_on_hosts
+    params:
+      hosts: '{{ vars.found | map(attribute="host_id") | unique | join(",") }}'
+      value: '{{ vars.value }}'
+    ignore_errors: true
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: 'Files found: {{ vars.found | length }}, on {{ vars.steps.Search.data.found_on | join(", ") }}. {% if vars.steps.Search_Again.data.found_on is not defined or vars.steps.Search_Again.data.not_searched %}The second search did not reach every host, so check again.{% elif vars.steps.Search_Again.data.found_on %}Still there on {{ vars.steps.Search_Again.data.found_on | join(", ") }}.{% else %}All are gone.{% endif %}{% if vars.steps.Search.data.not_searched %} Not searched: {{ vars.steps.Search.data.not_searched | join(", ") }}.{% endif %} To stop the file from running anywhere, run "Block: Stop a File on All Hosts". Reason: {{ vars.steps.Ask.input.reason }}'
+    next: Started from an Alert
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: 'The file was found on {{ vars.steps.Search.data.found_on | join(", ") }} and left there. Reason: {{ vars.steps.Ask.input.reason }}'
+    next: Started from an Alert
+  - name: Not Found
+    type: set_variable
+    vars:
+      summary: '"{{ vars.value }}" is not on the hosts that were searched ({{ vars.steps.Search.data.hosts | length - vars.steps.Search.data.not_searched | length }}).{% if vars.steps.Search.data.not_searched %} Not searched: {{ vars.steps.Search.data.not_searched | join(", ") }}.{% endif %}'
+    next: Started from an Alert
+  - name: No Host
+    type: set_variable
+    vars:
+      summary: 'There was nothing to search for "{{ vars.value }}": give the hosts, or a SHA256 that Falcon has seen. Nothing was changed.'
+    next: Started from an Alert
+  - name: Started from an Alert
+    type: decision
+    conditions:
+    - display: an alert is open
+      when: '{{ vars.input.records | default([], true) | length > 0 }}'
+      next: Write on the Alert
+    default: Done
+  - name: Write on the Alert
+    type: set_variable
+    vars:
+      written: 'yes'
+    message:
+      content: '<p>{{ vars.summary | e }}</p>'
+      record: '{{ vars.input.records[0]["@id"] }}'
+      tags: [crowdstrike]
+  - name: Done
+    type: set_variable
+    vars:
+      written: 'no'
+
+- name: 'Respond: Lock a Local User on a Host'
+  description: 'Problem: an intruder uses a local account that no directory controls. On a yes it locks the account on the host and ends its sessions. Run it again with "unlock" to give the account back. It refuses built-in administrators and system accounts.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Respond: Lock a Local User on a Host'
+    requires_record: false
+    inputVariables:
+    - {name: host, label: 'Hostname, IP address or host ID (empty: the host of the open alert)', formType: text}
+    - {name: user, label: 'Name of the local user (empty: the user of the open alert)', formType: text}
+    - {name: unlock, label: 'Type unlock to give the account back', formType: text}
+    next: Take Input
+  - name: Take Input
+    type: set_variable
+    vars:
+      host: '{{ vars.input.params.host | default("", true) | trim or (vars.input.records | default([], true) | first | default({}, true)).deviceUID or (vars.input.records | default([], true) | first | default({}, true)).hostIPAddress or (vars.input.records | default([], true) | first | default({}, true)).hostName or "" }}'
+      shown: '{{ vars.input.params.host | default("", true) | trim or (vars.input.records | default([], true) | first | default({}, true)).hostName or (vars.input.records | default([], true) | first | default({}, true)).hostIPAddress or "the open alert" }}'
+      user: '{{ (vars.input.params.user | default("", true) | trim or (vars.input.records | default([], true) | first | default({}, true)).userName or "").replace("/", "\\").split("\\")[-1] }}'
+      action: '{{ "Enable Local User" if vars.input.params.unlock | default("", true) | trim | lower == "unlock" else "Disable Local User" }}'
+    next: User Given
+  - name: User Given
+    type: decision
+    conditions:
+    - display: there is a user and a host
+      when: '{{ (vars.user | length > 0) and (vars.host | length > 0) }}'
+      next: Ask
+    default: No User
+  - name: Ask
+    type: manual_input
+    title: '{{ "Unlock" if vars.action == "Enable Local User" else "Lock" }} the local user {{ vars.user }} on {{ vars.shown }}?'
+    description: '<p>{% if vars.action == "Enable Local User" %}The user can sign in again.{% else %}The user cannot sign in any more, and everything the user runs is ended.{% endif %} Only the account on this host changes, not one in a directory.</p>'
+    options:
+    - {display: Change, primary: true, next: Change User}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Change User
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: clean_up_host
+    params:
+      host: '{{ vars.host }}'
+      action: '{{ vars.action }}'
+      target: '{{ vars.user }}'
+    ignore_errors: true
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: '{% if vars.steps.Change_User.data.steps is not defined %}The user {{ vars.user }} was not changed: {{ vars.shown }} is unknown or offline, or does not allow scripts.{% elif vars.steps.Change_User.data.done %}{{ vars.user }} on {{ vars.steps.Change_User.data.hostname }}: {{ vars.steps.Change_User.data.steps | map(attribute="result") | join(", ") }}. Reason: {{ vars.steps.Ask.input.reason }}{% else %}{{ vars.user }} on {{ vars.steps.Change_User.data.hostname }} was not changed: {{ vars.steps.Change_User.data.steps[0].detail }}.{% endif %}'
+    next: Started from an Alert
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: 'The user {{ vars.user }} was not changed. Reason: {{ vars.steps.Ask.input.reason }}'
+    next: Started from an Alert
+  - name: No User
+    type: set_variable
+    vars:
+      summary: 'Give a host and a user. Nothing was changed.'
+    next: Started from an Alert
+  - name: Started from an Alert
+    type: decision
+    conditions:
+    - display: an alert is open
+      when: '{{ vars.input.records | default([], true) | length > 0 }}'
+      next: Write on the Alert
+    default: Done
+  - name: Write on the Alert
+    type: set_variable
+    vars:
+      written: 'yes'
+    message:
+      content: '<p>{{ vars.summary | e }}</p>'
+      record: '{{ vars.input.records[0]["@id"] }}'
+      tags: [crowdstrike]
+  - name: Done
+    type: set_variable
+    vars:
+      written: 'no'
+
+- name: 'Run: Your Own Script on Many Hosts'
+  description: 'Problem: a question or a fix that has no button. Paste a script, name the hosts, and after a yes it runs on all of them at the same time. The output and exit code of each host come back as a table. An offline host is named, not forgotten.'
+  tag: '#CrowdStrike Falcon v2'
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    button_label: 'Run: Your Own Script on Many Hosts'
+    requires_record: false
+    inputVariables:
+    - {name: hosts, label: 'Hosts, separated by commas (empty: the host of the open alert)', formType: textarea}
+    - {name: script_text, label: 'Script: PowerShell for Windows, shell for Linux and Mac', formType: textarea}
+    - {name: arguments, label: 'Arguments, one per line', formType: textarea}
+    - {name: platform, label: 'Script is for: Windows, Linux, Mac or Any (empty: Any)', formType: text}
+    next: Take Input
+  - name: Take Input
+    type: set_variable
+    vars:
+      hosts: '{{ vars.input.params.hosts | default("", true) | trim or (vars.input.records | default([], true) | first | default({}, true)).deviceUID or (vars.input.records | default([], true) | first | default({}, true)).hostName or "" }}'
+      platform: '{{ vars.input.params.platform | default("", true) | trim | capitalize or "Any" }}'
+    next: Script Given
+  - name: Script Given
+    type: decision
+    conditions:
+    - display: there is a script and a host
+      when: '{{ (vars.input.params.script_text | default("", true) | trim | length > 0) and (vars.hosts | length > 0) }}'
+      next: Ask
+    default: Nothing to Run
+  - name: Ask
+    type: manual_input
+    title: 'Run this script on {{ vars.hosts | truncate(80) }}?'
+    description: '<p>Hosts: {{ vars.hosts | truncate(500) | e }}</p><p>It runs with full rights (SYSTEM or root). Platform: {{ vars.platform | e }}</p><pre>{{ vars.input.params.script_text | truncate(3000) | e }}</pre>'
+    options:
+    - {display: Run, primary: true, next: Run It}
+    - {display: Cancel, next: Declined}
+    inputs:
+    - {name: reason, kind: textarea, label: Reason, required: true}
+  - name: Run It
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: run_script
+    params:
+      hosts: '{{ vars.hosts }}'
+      script: '{{ vars.input.params.script_text }}'
+      arguments: '{{ vars.input.params.arguments | default("", true) }}'
+      platform: '{{ vars.platform }}'
+      timeout_seconds: 120
+    ignore_errors: true
+    next: Ran
+  - name: Ran
+    type: decision
+    conditions:
+    - display: there are results
+      when: '{{ vars.steps.Run_It.data.results is defined }}'
+      next: Summary
+    default: Not Run
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: 'The script finished on {{ vars.steps.Run_It.data.finished }} of {{ vars.steps.Run_It.data.results | length }} hosts. Failed: {{ vars.steps.Run_It.data.failed }}, offline: {{ vars.steps.Run_It.data.offline }}, still running: {{ vars.steps.Run_It.data.running }}. Reason: {{ vars.steps.Ask.input.reason }}'
+      table: '<ul>{% for r in vars.steps.Run_It.data.results[:30] %}<li><b>{{ (r.hostname or r.host_id) | e }}</b>: {{ r.state }}{% if r.exit_code %}, exit code {{ r.exit_code }}{% endif %}<pre>{{ (r.stdout or r.stderr) | truncate(400) | e }}</pre></li>{% endfor %}</ul>'
+    next: Started from an Alert
+  - name: Not Run
+    type: set_variable
+    vars:
+      summary: 'The script did not run: a host is unknown, or a value was not accepted. The step Run It says why.'
+      table: ''
+    next: Started from an Alert
+  - name: Declined
+    type: set_variable
+    vars:
+      summary: 'The script was not run. Reason: {{ vars.steps.Ask.input.reason }}'
+      table: ''
+    next: Started from an Alert
+  - name: Nothing to Run
+    type: set_variable
+    vars:
+      summary: 'Give a script and at least one host. Nothing was run.'
+      table: ''
+    next: Started from an Alert
+  - name: Started from an Alert
+    type: decision
+    conditions:
+    - display: an alert is open
+      when: '{{ vars.input.records | default([], true) | length > 0 }}'
+      next: Write on the Alert
+    default: Done
+  - name: Write on the Alert
+    type: set_variable
+    vars:
+      written: 'yes'
+    message:
+      content: '<p>{{ vars.summary | e }}</p>{{ vars.table }}'
+      record: '{{ vars.input.records[0]["@id"] }}'
+      tags: [crowdstrike]
+  - name: Done
+    type: set_variable
+    vars:
+      written: 'no'
+
 - name: 'Automatic: Investigate New Alerts'
   description: 'Runs the playbook "Investigate: Look into an Alert" by itself on every new alert from CrowdStrike of at least the severity in the step Settings (40 is Medium), so that the comment with the findings and the next step is there before anybody opens the alert. Skips alerts older than a day, so that a first import does not start hundreds of runs. Switched off when it is installed: open the playbook and make it active.'
   tag: '#CrowdStrike Falcon v2'
@@ -1922,6 +2457,54 @@ playbooks:
     type: set_variable
     vars:
       summary: 'Not asked: severity {{ vars.level }}, stopped by the sensor: {{ vars.stopped }}, host state: {{ vars.host_state }}, from the last 24 hours: {{ vars.fresh }}.'
+
+- name: 'Automatic: Look a Host Over on a Serious Alert'
+  description: 'When a new CrowdStrike alert is critical, or high and the sensor did not stop it, runs "Respond: Look a Host Over" by itself, so that what runs on the host is on the alert while it is still running. Changes nothing on the host. Skips alerts older than a day and alerts without a CrowdStrike sensor. Switched off when it is installed: open the playbook and make it active.'
+  tag: '#CrowdStrike Falcon v2'
+  is_active: false
+  steps:
+  - name: Start
+    type: start_on_create
+    module: alerts
+    when: {logic: AND, filters: [{field: sourceTool, op: eq, value: CrowdStrike Falcon}]}
+    next: Get Alert
+  - name: Get Alert
+    type: connector
+    connector: crowdstrike-falcon-v2
+    operation: get_alerts
+    params:
+      alert_ids: '{{ vars.input.records[0].sourceId | default("", true) | replace("crowdstrike-", "") }}'
+    ignore_errors: true
+    next: Judge
+  - name: Judge
+    type: set_variable
+    vars:
+      level: '{{ (vars.steps.Get_Alert.data.alerts | default([{}], true))[0].severity | default(0, true) | int }}'
+      stopped: '{% set d = (vars.steps.Get_Alert.data.alerts | default([{}], true))[0].pattern_disposition_details | default({}, true) %}{{ "yes" if (d.process_blocked or d.kill_process or d.quarantine_file or d.operation_blocked) and not d.policy_disabled else "no" }}'
+      host_state: '{{ ((vars.steps.Get_Alert.data.alerts | default([{}], true))[0].device | default({}, true)).status | default("none", true) }}'
+      fresh: '{{ "yes" if (vars.steps.Get_Alert.data.alerts | default([{}], true))[0].created_timestamp | default("", true) > arrow.utcnow().shift(hours=-24).format("YYYY-MM-DDTHH:mm:ss") else "no" }}'
+    next: Serious
+  - name: Serious
+    type: decision
+    conditions:
+    - display: serious and not stopped
+      when: '{{ (vars.fresh == "yes") and (vars.host_state == "normal") and ((vars.level | int >= 80) or ((vars.level | int >= 60) and (vars.stopped == "no"))) }}'
+      next: Look a Host Over
+    default: Left Alone
+  - name: Look a Host Over
+    type: workflow_reference
+    target: 'Respond: Look a Host Over'
+    pass_input_record: true
+    apply_async: true
+    next: Summary
+  - name: Summary
+    type: set_variable
+    vars:
+      summary: 'The host is being looked over. The result is written on the alert.'
+  - name: Left Alone
+    type: set_variable
+    vars:
+      summary: 'The host was not looked over: severity {{ vars.level }}, stopped by the sensor: {{ vars.stopped }}, host state: {{ vars.host_state }}, from the last 24 hours: {{ vars.fresh }}.'
 
 - name: 'Automatic: Close a Known False Alarm'
   description: 'When a new CrowdStrike alert has the same name and the same source as one that an analyst closed as a false alarm in the last 30 days, closes it in Falcon and in FortiSOAR and says so in a comment. It learns from "Triage: Close Repeats of a False Alarm" and "Close: End an Alert on Both Sides", which set the tag false_positive in Falcon. Never closes a critical alert. Switched off when it is installed: open the playbook and make it active.'

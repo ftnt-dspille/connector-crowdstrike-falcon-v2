@@ -182,6 +182,61 @@ class HostFile(Model):
     archive_password: str
 
 
+class ScriptResult(Model):
+    host_id: str
+    hostname: str
+    platform: str
+    state: str
+    exit_code: Optional[int] = None
+    stdout: str
+    stderr: str
+
+
+class ScriptRun(Model):
+    all_finished: bool
+    results: List[ScriptResult]
+
+
+class Finding(Model):
+    severity: str
+    reason: str
+    kind: str
+    what: str
+    action: str
+    target: str
+    check: str
+
+
+class Triage(Model):
+    host_id: str
+    hostname: str
+    platform: str
+    finding_count: int
+    worst: str
+    findings: List[Finding]
+    clean_up: List[Finding]
+    processes: List[Dict[str, Any]]
+    connections: List[Dict[str, Any]]
+    persistence: List[Dict[str, Any]]
+    files: List[Dict[str, Any]]
+
+
+class LiveSearch(Model):
+    looked_for: str
+    found_on: List[str]
+    not_searched: List[str]
+    hosts: List[Dict[str, Any]]
+
+
+class CleanUp(Model):
+    host_id: str
+    action: str
+    target: str
+    done: bool
+    steps: List[Dict[str, Any]]
+    backup: List[Dict[str, Any]]
+
+
 class ResponseFiles(Model):
     kind: str
     total: int
@@ -245,7 +300,7 @@ OPERATION_MODELS = {
     'update_host_tags': Tagged, 'list_host_groups': Groups, 'update_host_group': GroupChange,
     'search_indicators': Indicators, 'create_indicators': Indicators, 'update_indicators': Indicators, 'delete_indicators': Deleted,
     'find_hosts_by_indicator': SeenOn, 'get_processes': Processes,
-    'run_command': CommandOutput, 'get_command_result': CommandOutput, 'get_file': HostFile, 'list_response_files': ResponseFiles, 'close_session': Closed,
+    'run_command': CommandOutput, 'get_command_result': CommandOutput, 'get_file': HostFile, 'run_script': ScriptRun, 'triage_host': Triage, 'find_on_hosts': LiveSearch, 'clean_up_host': CleanUp, 'list_response_files': ResponseFiles, 'close_session': Closed,
     'search_quarantined_files': QuarantinedFiles, 'update_quarantined_files': Updated, 'start_scan': ScanStarted, 'get_scan': ScanState,
     'search_vulnerabilities': Vulnerabilities, 'search_cases': Cases, 'get_case': CaseDetail, 'create_case': CaseChange, 'update_case': CaseChange,
     'search_events': Events, 'list_users': Users, 'call_api': Model,

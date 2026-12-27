@@ -1,8 +1,8 @@
 {
   "name": "crowdstrike-falcon-v2",
   "label": "CrowdStrike Falcon v2",
-  "version": "1.0.15",
-  "description": "Works with alerts, hosts, cases, custom indicators, real time response, quarantine, scans, vulnerabilities and event search of CrowdStrike Falcon. Status: every operation is tested against a mock of the Falcon API. Live-tested on a real Falcon tenant: the searches and look-ups, creating, editing and deleting an indicator, and alert tags. Not live-tested: the other changes, real time response commands, scans, processes, cases and quarantined files.",
+  "version": "1.0.19",
+  "description": "Works with alerts, hosts, cases, custom indicators, real time response, quarantine, scans, vulnerabilities and event search of CrowdStrike Falcon. Status: every operation is tested against a mock of the Falcon API. Live-tested on a real Falcon tenant: the searches and look-ups, creating, editing and deleting an indicator, alert tags, containing a host and releasing it, and real time response on a Linux host (commands, your own scripts, triage, live search and clean-up). Not live-tested: real time response on Windows and Mac, scans, cases and quarantined files.",
   "publisher": "Community",
   "cs_approved": false,
   "cs_compatible": true,
@@ -2474,6 +2474,7 @@
       "output_schema": {
         "cloud_request_id": "",
         "complete": "",
+        "exit_code": "",
         "level": "",
         "session_closed": "",
         "stderr": "",
@@ -2536,6 +2537,394 @@
         "session_closed": "",
         "sha256": "",
         "size": ""
+      }
+    },
+    {
+      "operation": "run_script",
+      "title": "Run Script on Hosts",
+      "description": "Runs your own script on one or many hosts at the same time and returns the output and exit code of each. PowerShell on Windows, a shell on Linux and Mac.",
+      "category": "remediation",
+      "annotation": "run_script",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "hosts",
+          "title": "Hosts",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Hostnames, IP addresses or host IDs, separated by commas.",
+          "tooltip": "Hostnames, IP addresses or host IDs, separated by commas.",
+          "placeholder": "wks-0142, wks-0143"
+        },
+        {
+          "name": "script",
+          "title": "Script",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "The text of the script. It runs as SYSTEM or root. It must not have three backticks in a row.",
+          "tooltip": "The text of the script. It runs as SYSTEM or root. It must not have three backticks in a row.",
+          "placeholder": "systemctl status sshd"
+        },
+        {
+          "name": "arguments",
+          "title": "Arguments",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) One per line. The script gets them as $args[0], $args[1] in PowerShell and $1, $2 in a shell. They are quoted for you.",
+          "tooltip": "(Optional) One per line. The script gets them as $args[0], $args[1] in PowerShell and $1, $2 in a shell. They are quoted for you."
+        },
+        {
+          "name": "platform",
+          "title": "Script Is For",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Hosts of another platform are left alone.",
+          "tooltip": "(Optional) Hosts of another platform are left alone.",
+          "options": [
+            "Any",
+            "Windows",
+            "Linux",
+            "Mac"
+          ],
+          "value": "Any"
+        },
+        {
+          "name": "timeout_seconds",
+          "title": "Timeout (Seconds)",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Falcon stops the script after this time. 600 at most.",
+          "tooltip": "(Optional) Falcon stops the script after this time. 600 at most.",
+          "value": 60
+        },
+        {
+          "name": "queue_offline",
+          "title": "Queue if Offline",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "If a host is offline, run the script when it comes back. Read the output later with Get Command Result, Level Administrator.",
+          "tooltip": "If a host is offline, run the script when it comes back. Read the output later with Get Command Result, Level Administrator.",
+          "value": false
+        }
+      ],
+      "output_schema": {
+        "all_finished": "",
+        "failed": "",
+        "finished": "",
+        "offline": "",
+        "queued": "",
+        "results": [
+          {
+            "cloud_request_id": "",
+            "exit_code": "",
+            "host_id": "",
+            "hostname": "",
+            "platform": "",
+            "session_id": "",
+            "state": "",
+            "stderr": "",
+            "stdout": ""
+          }
+        ],
+        "running": ""
+      }
+    },
+    {
+      "operation": "triage_host",
+      "title": "Triage Host",
+      "description": "Looks a Windows or Linux host over: processes, connections, logins, what starts by itself, and new programs in temporary folders. Returns them as lists, with what deserves a look first. Changes nothing.",
+      "category": "investigation",
+      "annotation": "triage_host",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "host",
+          "title": "Host",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Hostname, IP address or host ID.",
+          "tooltip": "Hostname, IP address or host ID.",
+          "placeholder": "wks-0142"
+        },
+        {
+          "name": "days",
+          "title": "Days",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) How many days back to look for new files and logins.",
+          "tooltip": "(Optional) How many days back to look for new files and logins.",
+          "value": 3
+        }
+      ],
+      "output_schema": {
+        "clean_up": [
+          {
+            "action": "",
+            "check": "",
+            "kind": "",
+            "reason": "",
+            "severity": "",
+            "target": "",
+            "what": ""
+          }
+        ],
+        "connections": [
+          {
+            "local": "",
+            "pid": "",
+            "process": "",
+            "protocol": "",
+            "remote": "",
+            "state": ""
+          }
+        ],
+        "files": [
+          {
+            "changed": "",
+            "owner": "",
+            "path": "",
+            "sha256": "",
+            "size": ""
+          }
+        ],
+        "finding_count": "",
+        "findings": [
+          {
+            "action": "",
+            "check": "",
+            "kind": "",
+            "reason": "",
+            "severity": "",
+            "target": "",
+            "what": ""
+          }
+        ],
+        "host_id": "",
+        "hostname": "",
+        "logins": [
+          {
+            "kind": "",
+            "source": "",
+            "time": "",
+            "user": ""
+          }
+        ],
+        "outside_addresses": [],
+        "persistence": [
+          {
+            "changed": "",
+            "command": "",
+            "location": "",
+            "name": "",
+            "type": ""
+          }
+        ],
+        "platform": "",
+        "processes": [
+          {
+            "command": "",
+            "name": "",
+            "parent_pid": "",
+            "path": "",
+            "pid": "",
+            "started": "",
+            "user": ""
+          }
+        ],
+        "sessions": [
+          {
+            "since": "",
+            "source": "",
+            "terminal": "",
+            "user": ""
+          }
+        ],
+        "system": {
+          "os": "",
+          "seen": "",
+          "started": "",
+          "version": ""
+        },
+        "worst": ""
+      }
+    },
+    {
+      "operation": "find_on_hosts",
+      "title": "Find File or Process on Hosts",
+      "description": "Searches hosts, now and live, for a file or a running process by name, path or SHA256. Changes nothing.",
+      "category": "investigation",
+      "annotation": "find_on_hosts",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "hosts",
+          "title": "Hosts",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Hostnames, IP addresses or host IDs, separated by commas.",
+          "tooltip": "Hostnames, IP addresses or host IDs, separated by commas.",
+          "placeholder": "wks-0142, wks-0143"
+        },
+        {
+          "name": "value",
+          "title": "File or Process",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "A SHA256, a full path, or a name. * in a name stands for any text.",
+          "tooltip": "A SHA256, a full path, or a name. * in a name stands for any text.",
+          "placeholder": "updater.exe"
+        },
+        {
+          "name": "folders",
+          "title": "Folders",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) Where to look for a name or SHA256, separated by commas. Empty: the folders of users, programs of users and temporary files.",
+          "tooltip": "(Optional) Where to look for a name or SHA256, separated by commas. Empty: the folders of users, programs of users and temporary files.",
+          "placeholder": "C:\\Users, D:\\Shares"
+        }
+      ],
+      "output_schema": {
+        "found_on": [],
+        "hosts": [
+          {
+            "error": "",
+            "files": [
+              {
+                "changed": "",
+                "owner": "",
+                "path": "",
+                "sha256": "",
+                "size": ""
+              }
+            ],
+            "found": "",
+            "host_id": "",
+            "hostname": "",
+            "platform": "",
+            "processes": [
+              {
+                "command": "",
+                "path": "",
+                "pid": "",
+                "user": ""
+              }
+            ],
+            "state": ""
+          }
+        ],
+        "looked_for": "",
+        "not_searched": [],
+        "value": ""
+      }
+    },
+    {
+      "operation": "clean_up_host",
+      "title": "Clean Up Host",
+      "description": "Does one repair on a Windows or Linux host and reports each step. It refuses when the target is not what you named, and returns a copy of a service, task, cron file or registry entry before it removes it.",
+      "category": "remediation",
+      "annotation": "clean_up_host",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "name": "host",
+          "title": "Host",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Hostname, IP address or host ID.",
+          "tooltip": "Hostname, IP address or host ID.",
+          "placeholder": "wks-0142"
+        },
+        {
+          "name": "action",
+          "title": "Action",
+          "type": "select",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Remove File also stops the programs that run from the file. Cron is Linux only; scheduled tasks and Run keys are Windows only.",
+          "tooltip": "Remove File also stops the programs that run from the file. Cron is Linux only; scheduled tasks and Run keys are Windows only.",
+          "options": [
+            "Stop Process",
+            "Remove File",
+            "Remove Service",
+            "Remove Cron Line",
+            "Remove Scheduled Task",
+            "Remove Run Key",
+            "Disable Local User",
+            "Enable Local User"
+          ]
+        },
+        {
+          "name": "target",
+          "title": "Target",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "description": "Process ID, file path, service, cron file, scheduled task with its folder, name of the Run key entry, or user.",
+          "tooltip": "Process ID, file path, service, cron file, scheduled task with its folder, name of the Run key entry, or user.",
+          "placeholder": "/tmp/updater"
+        },
+        {
+          "name": "check",
+          "title": "Check",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "description": "(Optional) What the target must match. Remove File: its SHA256 (required). Remove Cron Line: the line (required). Remove Run Key: the registry key (required). Stop Process: the program name.",
+          "tooltip": "(Optional) What the target must match. Remove File: its SHA256 (required). Remove Cron Line: the line (required). Remove Run Key: the registry key (required). Stop Process: the program name."
+        }
+      ],
+      "output_schema": {
+        "action": "",
+        "backup": [
+          {
+            "content": "",
+            "target": ""
+          }
+        ],
+        "done": "",
+        "host_id": "",
+        "hostname": "",
+        "platform": "",
+        "steps": [
+          {
+            "detail": "",
+            "result": "",
+            "target": ""
+          }
+        ],
+        "target": ""
       }
     },
     {

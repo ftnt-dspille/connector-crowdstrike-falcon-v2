@@ -1,13 +1,14 @@
 # CrowdStrike Falcon v2 for FortiSOAR
 
-Version 1.0.15. 35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search,
-scheduled ingestion of alerts, and 21 use-case playbooks. Written from scratch on CrowdStrike's public API reference. It installs beside the
+Version 1.0.19. 39 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search,
+scheduled ingestion of alerts, and 27 use-case playbooks. Written from scratch on CrowdStrike's public API reference. It installs beside the
 CrowdStrike Falcon connector that ships with FortiSOAR.
 
 **Status.** Every operation is tested against a mock of the Falcon API that keeps its state. Every playbook and the ingestion ran on a
 FortiSOAR against that mock, each with a working case and a refused one. On a real Falcon tenant the
-searches and look-ups work, and so do creating, editing and deleting an indicator, alert tags, and containing a Linux host and releasing it.
-The other changes, real time response commands, scans, processes, cases and quarantined files are not tested there yet;
+searches and look-ups work, and so do creating, editing and deleting an indicator, alert tags, containing a Linux host and releasing it, and
+real time response on Linux: commands, your own scripts, triage, live search and clean-up. The same on Windows and Mac, and scans, processes, cases
+and quarantined files are not tested there yet;
 [docs/research.md](docs/research.md) lists what is left to check.
 
 ## What it covers
@@ -15,6 +16,8 @@ The other changes, real time response commands, scans, processes, cases and quar
 - **Cases**, the API that replaced Falcon's incidents, with evidence, comments and tags.
 - **Hosts by name.** Every host field takes hostnames, IP addresses or host IDs.
 - **Real time response** in one step: it opens a session, sends the command with the lowest permission level that has it, reads the whole output and closes the session.
+- **Scripts on many hosts at once**: your own, or the ones that come with the connector to look a host over, find a file live, and clean a host up. They are in
+  [host_scripts](crowdstrike-falcon-v2/host_scripts), so you can read what runs on your hosts. Clean-up checks its target first and refuses when it does not match.
 - **Containment** that can wait until it is done, and reports the state before and after.
 - **Event search** with queries in CrowdStrike Query Language.
 - **Clear refusals.** An error names the scope that the API client lacks.

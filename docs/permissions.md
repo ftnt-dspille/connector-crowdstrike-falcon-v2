@@ -26,6 +26,10 @@ API client scopes per operation, the smallest set that works. Source: the scope 
 | Run Command on Host | Real time response: READ | Real time response: WRITE: the command changes something: cp, get, kill, mkdir, mv, reg, restart, rm, runscript with -CloudFile, zip<br>Real time response (admin): WRITE: the command is put, run, put-and-run or runscript with -Raw<br>Hosts: READ: a host is given by name or address | depends |
 | Get Command Result | Real time response: READ | Real time response: WRITE: Level is Active Responder<br>Real time response (admin): WRITE: Level is Administrator | no |
 | Get File from Host | Real time response: READ<br>Real time response: WRITE | Hosts: READ: a host is given by name or address | no |
+| Run Script on Hosts | Hosts: READ<br>Real time response (admin): WRITE<br>Real time response: READ |  | yes |
+| Triage Host | Hosts: READ<br>Real time response (admin): WRITE<br>Real time response: READ |  | yes |
+| Find File or Process on Hosts | Hosts: READ<br>Real time response (admin): WRITE<br>Real time response: READ |  | yes |
+| Clean Up Host | Hosts: READ<br>Real time response (admin): WRITE<br>Real time response: READ |  | yes |
 | List Response Scripts and Files | Real time response (admin): WRITE |  | no |
 | Close Session | Real time response: READ |  | yes |
 | Search Quarantined Files | Quarantined Files: READ |  | no |
