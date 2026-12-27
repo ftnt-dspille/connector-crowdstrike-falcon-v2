@@ -1,3 +1,8 @@
+## 1.0.12
+
+- The description of an ingested alert is a card: how serious, who and where, what happened, and the process tree and details without table lines.
+- Alerts of network products such as FortiNDR say in plain words what the device did, what to check, and how unusual that is. They reach Falcon with only a name, an address and the link of a MITRE page.
+
 ## 1.0.11
 
 - Ingested alerts have a description that shows severity, whether the sensor blocked it, who and where, the process tree, connections and CrowdStrike's priority.

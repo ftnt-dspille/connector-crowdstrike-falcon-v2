@@ -6,6 +6,7 @@ import ipaddress
 import re
 from html import escape
 
+from .network_words import meaning, rarity
 from .values import epoch
 
 ENCODED = re.compile(r'(?i)(?:^|\s)[-/]e(?:nc?|ncodedcommand|c)?\s+["\']?([A-Za-z0-9+/]{16,}={0,2})')
@@ -176,10 +177,10 @@ def _chip(words, color):
     return '<span style="background-color:%s;color:#ffffff;padding:2px 8px;border-radius:10px;font-weight:bold">%s</span>' % (color, escape(str(words)))
 
 
-def _table(lines):
-    lines = [(name, value) for name, value in lines if value]
-    return '<table style="width:100%%">%s</table>' % ''.join(
-        '<tr><td style="width:150px;vertical-align:top;padding:3px 8px">%s</td><td style="padding:3px 8px">%s</td></tr>' % line for line in lines) if lines else ''
+def _rows(lines):
+    """Name and value side by side. No table: FortiSOAR draws heavy lines around every cell of one."""
+    return ''.join('<div style="display:flex;padding:3px 0"><div style="flex:0 0 130px;opacity:0.65">%s</div><div style="flex:1;min-width:0">%s</div></div>' % line
+                   for line in lines if line[1])
 
 
 def _hidden(link):
@@ -189,6 +190,10 @@ def _hidden(link):
 
 def _joined(*values):
     return escape(', '.join(unique(values)))
+
+
+def _part(title, body):
+    return '<div style="margin-top:14px"><div style="font-weight:bold;margin-bottom:4px">%s</div>%s</div>' % (title, body) if body else ''
 
 
 def _tree(alert, a):
@@ -202,48 +207,61 @@ def _tree(alert, a):
         if i == len(steps) - 1 and a['decoded_cmdline']:
             line += '<br><b>Decoded:</b> ' + _code(a['decoded_cmdline'], 800)
         out.append('<div style="padding-left:%dpx;margin-bottom:4px">%s</div>' % (i * 20, line))
-    return '<p><b>What ran</b></p>' + ''.join(out) if out else ''
+    return _part('What ran', ''.join(out)) if out else ''
 
 
 def html(alert, a):
-    """What an analyst asks first: how bad, was it stopped, who and where, what ran, whom did it talk to. Parts without data are left out."""
-    chips = [_chip(a['severity_name'], COLORS.get(a['severity_name'], '#4a5568'))]
+    """What an analyst asks first: how bad, was it stopped, who and where, what happened, what to check. Parts without data are left out."""
+    color = COLORS.get(a['severity_name'], '#4a5568')
+    network = not processes(alert) and pick(alert, 'product') == 'thirdparty'
+    chips = [_chip(a['severity_name'], color)]
     if a['outcome']:
         chips.append(_chip(a['outcome'], '#2f6f4f' if a['outcome'] == 'Blocked' else '#b3261e' if a['outcome'] == 'Not blocked' else '#8a6100'))
     if a['host_status'] not in ('', 'normal'):
         chips.append(_chip('Host ' + str(a['host_status']).replace('_', ' '), '#1f5fa8'))
     link = str(a['falcon_host_link'])
-    head = '<p>%s &nbsp;Reported by <b>%s</b>%s</p>' % (' '.join(chips), escape(a['reported_by']), ' &nbsp;<a href="%s" target="_blank" rel="noopener">Open in Falcon</a>' % _hidden(
+    head = '%s &nbsp;%s%s' % (' '.join(chips), escape(a['reported_by']), ' &nbsp;<a href="%s" target="_blank" rel="noopener">Open in Falcon</a>' % _hidden(
         link) if link.startswith('https://') else '')
-    story = []  # the page cuts after a few lines: who, where and what the sensor did come before the vendor's text
+
     place = _joined(a['host_ip'] if a['hostname'] else '', a['host_os'] or a['host_platform'], a['host_kind'], a['host_domain'])
-    where = '<b>%s</b>%s' % (escape(str(a['hostname'] or a['host_ip'])), ' (%s)' % place if place else '') if a['hostname'] or a['host_ip'] else ''
-    if where:
+    device = '<b>%s</b>%s' % (escape(str(a['hostname'] or a['host_ip'])), ' (%s)' % place if place else '') if a['hostname'] or a['host_ip'] else ''
+    said = '' if str(a['description']).startswith(('http://', 'https://')) else str(a['description'])  # FortiNDR sends only the address of a MITRE page
+    did, check = meaning(a['display_name'], a['tactic']) if network else ('', '')
+    if network:
+        story = [(device or 'A device') + ' ' + escape(did or 'matched this detection') + '.', escape(said)]
+    else:
         user = str(a['user_name'])
-        who = 'The computer account on ' if user.endswith('$') else '<b>%s</b> on ' % escape(user) if user else 'Device: '
-        story.append(who + where
-                     + ('' if a['host_id'] else '. The alert names no CrowdStrike sensor; the playbook Investigate looks for one by the address'))
-    if a['outcome_detail']:
-        story.append('Sensor: ' + escape(a['outcome_detail']))
-    if a['description']:
-        story.append(escape(str(a['description'])))
+        who = 'The computer account on ' if user.endswith('$') else '<b>%s</b> on ' % escape(user) if user else ''
+        story = [who + device if device else '', escape(said), escape(a['outcome_detail'])]
+    top = '<div style="border-left:4px solid %s;background-color:rgba(128,128,128,0.12);border-radius:4px;padding:10px 14px">%s%s%s</div>' % (
+        color, head, ''.join('<div style="margin-top:8px%s">%s</div>' % ('' if i else ';font-size:15px', line) for i, line in enumerate(x for x in story if x)),
+        '<div style="margin-top:8px"><b>Check:</b> %s</div>' % escape(check) if check else '')
+
     pairs = [(a['technique'], a['technique_id'])] + [(pick(m, 'technique'), pick(m, 'technique_id')) for m in rows(alert, 'mitre_attack')]
     techniques = unique('%s (%s)' % pair if pair[1] else pair[0] for pair in pairs if pair[0])
     calls = unique('%s %s:%s %s' % ('from' if str(n.get('connection_direction')) == '1' else 'to', n.get('remote_address'), n.get('remote_port'), n.get('protocol') or '')
                    for n in rows(alert, 'network_accesses'))
     files = unique(str(f.get('filepath') or '').rstrip('\\/') + ('/' if str(f.get('filepath')).startswith('/') else '\\') + str(f.get('filename')) for f in rows(alert, 'files_written'))
-    facts = _table([
-        ('Tactic', _joined('%s (%s)' % (a['tactic'], a['tactic_id']) if a['tactic_id'] else a['tactic'])), ('Technique', escape(', '.join(techniques))),
-        ('Connections', _some(calls)), ('Names looked up', _some(unique(d.get('domain_name') for d in rows(alert, 'dns_requests')))), ('Files written', _some(files)),
+    state = _joined(str(a['status']).replace('_', ' ').capitalize(), 'assigned to %s' % a['assigned_to_name'] if a['assigned_to_name'] else '') if a['status'] not in (
+        '', 'new') or a['assigned_to_name'] else ''
+    seen = {k: str(pick(alert, k)) for k in ('local_prevalence', 'global_prevalence')}
+    if network:  # short enough for the page to show it whole; tactic, technique and addresses have their own fields
+        return top + '<div style="margin-top:10px">%s</div>' % _rows([
+            ('How unusual', ', '.join(x for x in (escape(rarity(a['priority_reasons'])), 'priority %s of 100' % a['priority'] if a['priority'] != '' else '') if x)),
+            ('Talked to', _some(calls)), ('In Falcon', state)])
+    facts = _rows([
+        ('How unusual', escape(rarity(a['priority_reasons']))),
+        ('Falcon priority', '%s of 100' % a['priority'] if a['priority'] != '' else ''),
+        ('Attack step', _joined(a['tactic'], *techniques)),
+        ('Talked to', _some(calls)),
+        ('Names looked up', _some(unique(d.get('domain_name') for d in rows(alert, 'dns_requests')))), ('Files written', _some(files)),
         ('File', _code(a['filepath']) if a['filepath'] else ''), ('SHA256', _code(a['sha256']) if a['sha256'] else ''),
-        ('File is seen', _joined('in your company: %s' % alert['local_prevalence'] if pick(alert, 'local_prevalence') else '',
-                                 'worldwide: %s' % alert['global_prevalence'] if pick(alert, 'global_prevalence') else '')),
+        ('File is seen', _joined('%s in your company' % seen['local_prevalence'] if seen['local_prevalence'] else '',
+                                 '%s worldwide' % seen['global_prevalence'] if seen['global_prevalence'] else '')),
         ('Known indicator', _joined(alert.get('ioc_type'), alert.get('ioc_value'), alert.get('ioc_description')) if pick(alert, 'ioc_value') else ''),
-        ('Priority', _joined('%s of 100' % a['priority'] if a['priority'] != '' else '', a['priority_reasons'])),
-        ('Confidence', escape('%s of 100' % a['confidence']) if a['confidence'] != '' else ''),
-        ("Falcon's words", escape(str(pick(alert, 'pattern_disposition_description')))), ('Site', escape(str(a['host_site']))),
-        ('State in Falcon', _joined(str(a['status']).replace('_', ' '), 'assigned to %s' % a['assigned_to_name'] if a['assigned_to_name'] else ''))])
-    return head + ''.join('<p>%s</p>' % line for line in story) + _tree(alert, a) + '<p><b>Details</b></p>' + facts
+        ('Site', escape(str(a['host_site']))),
+        ('In Falcon', state)])
+    return top + _tree(alert, a) + _part('Details', facts)
 
 
 def _some(values, most=8):

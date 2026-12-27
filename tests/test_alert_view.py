@@ -64,3 +64,23 @@ def test_the_description_is_safe_and_hides_the_link_from_the_search_for_indicato
     assert '<script' not in page and '<img' not in page and '&lt;script&gt;' in page
     assert 'a1a1a1' not in page and 'falcon.example.com' not in page and 'Open in Falcon' in page
     assert 'Open in Falcon' not in flat(falcon_host_link='javascript:alert(1)')['description_html']
+
+
+def test_a_network_alert_says_what_happened_and_fits_on_the_page():
+    """The page cuts a description after about 250 characters. Alerts of FortiNDR bring a name, an address and the link of a MITRE page."""
+    words = part('network_words')
+    why = ['[MOD] Category could not be assigned an ML score', '[MOD] Detection type rarity: Medium (top 52%, last seen 21 hours ago)']
+    base = {'product': 'thirdparty', 'source_products': ['Fortinet Fortindr'], 'source_ips': ['198.51.100.200'], 'severity': 50, 'status': 'new',
+            'description': 'https://attack.mitre.org/techniques/T1105', 'priority_value': 100, 'priority_explanation': why}
+
+    def text(**more):
+        page = flat(**{**base, **more})['description_html']
+        assert 'attack.mitre' not in page and 'ML score' not in page
+        return re.sub(r'\s+', ' ', re.sub('<[^>]+>', ' ', page)).replace('&nbsp;', ' ')
+    shown = text(display_name='Executable Retrieved with Minimal HTTP Headers', tactic='Command and Control')
+    assert '198.51.100.200 fetched a program' in shown.replace('  ', ' ') and 'Check: ' in shown
+    assert 'Seen now and then, last seen 21 hours ago, priority 100 of 100' in shown
+    for did, check in [r[1:] for r in words.BY_NAME] + list(words.BY_TACTIC.values()):
+        assert len(did + check) <= 150, did
+    assert 'matched this detection' in text(display_name='Test rule 2')
+    assert 'They wrote this' in text(display_name='Test rule 2', description='They wrote this')

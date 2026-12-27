@@ -1,6 +1,6 @@
 # CrowdStrike Falcon v2 for FortiSOAR
 
-Version 1.0.11. 35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search,
+Version 1.0.12. 35 operations for alerts, hosts, cases, custom indicators, real time response, quarantine, on-demand scans, vulnerabilities and event search,
 scheduled ingestion of alerts, and 21 use-case playbooks. Written from scratch on CrowdStrike's public API reference. It installs beside the
 CrowdStrike Falcon connector that ships with FortiSOAR.
 
