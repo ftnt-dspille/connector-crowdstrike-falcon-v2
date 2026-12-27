@@ -456,6 +456,7 @@ def test_a_workflow_is_started_and_its_output_comes_back(run, config):
     flows = {f['name']: f for f in run('list_workflows')['workflows']}
     assert flows[ON_CALL]['on_demand'] and flows[ON_CALL]['required_inputs'] == ['message'] and flows[ON_CALL]['inputs'] == ['host_name', 'message']
     assert run('list_workflows', name='*critical*')['workflows'][0]['on_demand'] is False
+    assert run('list_workflows', name=ON_CALL)['total'] == 1
     choice = '%s (%s)' % (ON_CALL, flows[ON_CALL]['id'])
     assert choice in part('connector').CrowdStrikeFalconV2().execute(config, 'get_workflow_options', {})
     got = run('start_workflow', workflow=choice, inputs={'message': 'hello'}, source_url='https://fortisoar.example.com/alert', key='k1')
