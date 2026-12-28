@@ -73,6 +73,9 @@ class Falcon(object):
             body = self._json(answer)
             if answer.status_code not in (200, 201) or not body.get('access_token'):
                 texts = '; '.join(str(e.get('message')) for e in _errors(body)) or 'HTTP %s' % answer.status_code
+                if answer.status_code == 429 or answer.status_code >= 500:
+                    raise FalconError('CrowdStrike is busy or unavailable, so the sign-in failed: %s. Try again in a few '
+                                      'minutes.' % texts.rstrip('.'), answer.status_code)
                 raise FalconError('CrowdStrike refused the sign-in: %s. Check the Client ID, the Client Secret and that the cloud is '
                                   'the one shown as Base URL in the Falcon console.' % texts, answer.status_code)
             _tokens[self.key] = (body['access_token'], time.time() + max(int(body.get('expires_in') or 1799) - EARLY, 30))

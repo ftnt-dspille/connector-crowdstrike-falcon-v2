@@ -77,6 +77,23 @@ def test_health_needs_a_working_sign_in(config):
         check(dict(config, client_secret=''))
 
 
+@pytest.mark.parametrize('status', [429, 503])
+def test_a_busy_service_is_not_called_a_wrong_secret(config, monkeypatch, status):
+    client = part('client')
+
+    class Answer(object):
+        status_code, headers, text, content = status, {}, '', b'{}'
+
+        def json(self):
+            return {'errors': [{'code': status, 'message': 'API rate limit exceeded.'}]}
+
+    monkeypatch.setattr(client.requests, 'request', lambda *a, **k: Answer())
+    monkeypatch.setattr(client.time, 'sleep', lambda seconds: None)
+    with pytest.raises(Error, match='busy or unavailable') as caught:
+        part('operations').check_health(dict(config, client_id='somebody-else'))
+    assert 'Client Secret' not in str(caught.value)
+
+
 def test_alerts_are_found_by_each_condition(run):
     everything = run('search_alerts')
     assert everything['total'] == len(everything['alerts']) >= 8
